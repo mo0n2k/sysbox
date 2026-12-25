@@ -12,6 +12,13 @@ struct ShapeContents {
 /// Draws bars and graphs with Core Animation layers. SwiftUI's `Canvas` gives each
 /// drawing its own Metal surface, which cost a third of the app's CPU time.
 struct ShapeDrawing: NSViewRepresentable {
+    /// Goes to a new value in a few quick steps.
+    struct Sweep {
+        let value: Double?
+        let contents: (Double, CGSize) -> ShapeContents
+    }
+
+    var sweep: Sweep?
     let contents: (CGSize) -> ShapeContents
 
     func makeNSView(context: Context) -> ShapeLayerView { ShapeLayerView() }
@@ -20,6 +27,7 @@ struct ShapeDrawing: NSViewRepresentable {
         view.contents = contents
         view.setColors(accent: context.environment.theme.drawing, track: context.environment.theme.track)
         view.redraw()
+        view.show(sweep)
     }
 }
 
@@ -69,6 +77,26 @@ final class ShapeLayerView: NSView {
         super.viewDidChangeBackingProperties()
         let scale = window?.backingScaleFactor ?? 2
         [track, solid, red, area, line].forEach { $0.contentsScale = scale }
+    }
+
+    private var lastValue: Double?
+
+    func show(_ sweep: ShapeDrawing.Sweep?) {
+        let old = lastValue
+        lastValue = sweep?.value
+        guard let sweep, let old, let new = sweep.value, abs(new - old) > 0.01, bounds.width > 0 else { return }
+        let count = 5
+        let steps = (0..<count).map { sweep.contents(old + (new - old) * Double($0) / Double(count), bounds.size) }
+        for (shape, path) in [(track, \ShapeContents.track), (solid, \.solid), (red, \.red)] {
+            let paths = steps.compactMap { $0[keyPath: path] }
+            guard paths.count == count else { continue }
+            let animation = CAKeyframeAnimation(keyPath: "path")
+            animation.values = paths
+            animation.calculationMode = .discrete
+            animation.duration = 0.4
+            animation.preferredFrameRateRange = Loop.frames
+            shape.add(animation, forKey: "sweep")
+        }
     }
 
     func redraw() {

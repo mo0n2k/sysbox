@@ -31,6 +31,18 @@ struct Theme: Equatable {
         case none, line, dashed
     }
 
+    /// A picture behind the stats.
+    enum Backdrop: String, CaseIterable {
+        case none, aurora
+    }
+
+    /// What moves while animation is on.
+    enum Motion: String, CaseIterable {
+        /// Whatever goes with the rest of the look.
+        case automatic
+        case still, glow, gap, cursor, sweep, drift
+    }
+
     /// Allowed values, for the sliders and for files from elsewhere.
     enum Limits {
         static let opacity = 0.1...1.0
@@ -91,12 +103,46 @@ struct Theme: Equatable {
     var hasLeaders = false
     /// Between the stats of one panel.
     var separator = Separator.none
+    var backdrop = Backdrop.none
+    var motion = Motion.automatic
 
     static let standard = Theme()
 
     var borderStyle: StrokeStyle {
         StrokeStyle(lineWidth: borderWidth, dash: isDashed ? [3 + 2 * borderWidth, 2 + 2 * borderWidth] : [])
     }
+
+    // MARK: Motion
+
+    /// Whether this look has what a motion needs.
+    func allows(_ motion: Motion) -> Bool {
+        switch motion {
+        case .automatic, .still, .cursor: true
+        // The halo breathes as a whole, and a shadow shouldn't.
+        case .glow: glow > 0 && border > 0 && shadowOffset == 0
+        // A moving glow would have to be drawn again for each frame.
+        case .gap: border > 0 && glow == 0
+        case .sweep: bars != .smooth
+        case .drift: backdrop != .none
+        }
+    }
+
+    /// The motion while animation is on.
+    var activeMotion: Motion {
+        guard motion == .automatic else { return allows(motion) ? motion : .still }
+        if allows(.drift) { return .drift }
+        if allows(.glow) { return .glow }
+        if hasGap, allows(.gap) { return .gap }
+        if bars == .segments { return .sweep }
+        // Like an old game or a terminal.
+        let isTerminal = typeface == .monospaced && cornerRadius == 0 && corners == .rounded && !isTorn
+        return bars == .blocks || isTerminal ? .cursor : .still
+    }
+
+    /// Whether the look is made for motion, so that picking it turns animation on.
+    var isMadeToMove: Bool { backdrop != .none }
+
+    var travelingGap: CGFloat { (28 * scale * gapSize).rounded() }
 
     // MARK: Colors
 

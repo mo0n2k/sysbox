@@ -39,6 +39,11 @@ final class Settings {
         set { store.set(newValue, forKey: "refresh.seconds") }
     }
 
+    var isAnimated: Bool {
+        get { bool("theme.animated", default: false) }
+        set { store.set(newValue, forKey: "theme.animated") }
+    }
+
     var snapsToEdges: Bool {
         get { bool("panel.snapToEdges", default: false) }
         set { store.set(newValue, forKey: "panel.snapToEdges") }
@@ -99,7 +104,8 @@ final class Settings {
             display: display,
             theme: theme,
             arrangement: arrangement,
-            refreshSeconds: refreshSeconds
+            refreshSeconds: refreshSeconds,
+            isAnimated: isAnimated
         )
     }
 

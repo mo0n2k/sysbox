@@ -10,6 +10,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var customizeWindow: CustomizeWindow?
     private let coverCheck = CoverCheck()
     private var isDisplayAsleep = false
+    private let motionPermit = MotionPermit()
 
     init(settings: Settings = Settings()) {
         self.settings = settings
@@ -23,6 +24,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menu = StatusMenu(settings: settings, customizer: customizer, panel: panel, updater: Updater()) { [weak self] in
             self?.openCustomizeWindow()
         }
+        motionPermit.onChange = { [weak self] in self?.updateMonitor() }
         updateMonitor()
 
         let workspace = NSWorkspace.shared.notificationCenter
@@ -62,10 +64,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Nothing is read or drawn for panels that are fully covered, or while the display
     /// sleeps. The customize window's preview needs every module.
     @objc private func updateMonitor() {
-        guard let panel, !isDisplayAsleep else { return monitor.stop() }
+        guard let panel else { return }
+        guard !isDisplayAsleep else {
+            panel.setMoving([])
+            customizer?.motion.isOn = false
+            return monitor.stop()
+        }
         let windows = panel.windows
         let visible = coverCheck.visible(among: windows.map(\.window)) { [weak self] in self?.updateMonitor() }
-        if customizeWindow?.occlusionState.contains(.visible) == true {
+        let isCustomizing = customizeWindow?.occlusionState.contains(.visible) == true
+        panel.setMoving(motionPermit.isGiven ? visible : [])
+        customizer?.motion.isOn = isCustomizing && motionPermit.isGiven
+        if isCustomizing {
             monitor.start()
         } else {
             monitor.show(windows.reduce(into: []) { if visible.contains($1.window) { $0.formUnion($1.modules) } })

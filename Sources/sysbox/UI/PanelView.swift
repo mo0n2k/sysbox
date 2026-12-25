@@ -57,23 +57,28 @@ struct PanelView: View {
     var isSeparate = false
     /// Set in the customize window, where every part can be dragged.
     var customizer: Customizer?
+    /// `nil` while animation is off.
+    var motion: MotionState?
 
     static let name = "sysbox"
 
     var body: some View {
         let metrics = PanelMetrics(theme: theme, isSeparate: isSeparate)
+        let motion = motion?.isOn == true ? theme.activeMotion : .still
+        let first = motion == .cursor ? columns.first?.first?.id : nil
         HStack(alignment: .top, spacing: metrics.columnSpacing) {
             ForEach(columns.indices, id: \.self) { index in
                 VStack(alignment: .leading, spacing: metrics.blockSpacing) {
                     ForEach(columns[index]) { block in
+                        let view = view(of: block).environment(\.hasCursor, first == block.id)
                         if isSeparate {
-                            view(of: block).modifier(Framed(theme: theme, title: block.title))
+                            view.modifier(Framed(theme: theme, title: block.title))
                         } else if theme.separator != .none, block.id != columns[index].first?.id {
-                            view(of: block).overlay(alignment: .top) {
+                            view.overlay(alignment: .top) {
                                 SeparatorLine(theme: theme).offset(y: -metrics.blockSpacing / 2)
                             }
                         } else {
-                            view(of: block)
+                            view
                         }
                     }
                 }
@@ -86,6 +91,7 @@ struct PanelView: View {
         .environment(\.theme, theme)
         .environment(\.hidesNames, isSeparate && theme.showsTitle)
         .modifier(Framed(theme: isSeparate ? nil : theme, title: Self.name))
+        .environment(\.motion, motion)
         .fixedSize()
     }
 

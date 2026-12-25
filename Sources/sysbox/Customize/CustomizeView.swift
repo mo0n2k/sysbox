@@ -203,7 +203,8 @@ private struct Preview: View {
                 } else {
                     PanelView(
                         columns: customizer.columns, display: customizer.setup.display, theme: customizer.setup.theme,
-                        isSeparate: customizer.setup.arrangement.isSeparate, customizer: customizer
+                        isSeparate: customizer.setup.arrangement.isSeparate, customizer: customizer,
+                        motion: customizer.setup.isAnimated ? customizer.motion : nil
                     )
                 }
             }

@@ -50,6 +50,8 @@ struct PanelSetup: Equatable {
     var theme = Theme()
     var arrangement = Arrangement()
     var refreshSeconds = 2
+    /// Lets the theme move.
+    var isAnimated = false
 
     var on: [Module] { modules.filter(\.isOn) }
 

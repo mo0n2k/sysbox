@@ -16,11 +16,18 @@ struct StatHeader: View {
     let value: String
     @Environment(\.theme) private var theme
     @Environment(\.hidesNames) private var hidesNames
+    @Environment(\.hasCursor) private var hasCursor
 
     var body: some View {
         HStack(spacing: 0) {
             if !hidesNames {
                 Text(label).foregroundStyle(theme.accent).modifier(Glow(color: theme.accent, strength: theme.glow))
+                    .overlay(alignment: .trailing) {
+                        if hasCursor {
+                            let width = (theme.textSize * 0.6).rounded()
+                            BlinkingCursor(color: theme.accent).frame(width: width, height: theme.textSize).offset(x: width + 5)
+                        }
+                    }
             }
             Spacer(minLength: 0)
             Text(value)
@@ -222,35 +229,38 @@ struct ThinBar: View {
     /// Whether a high value is a warning.
     var hasRedZone = true
     @Environment(\.theme) private var theme
+    @Environment(\.motion) private var motion
 
     var body: some View {
+        let value = fraction.map { min(max($0, 0), 1) }
+        ShapeDrawing(sweep: motion == .sweep ? ShapeDrawing.Sweep(value: value) { contents($1, $0) } : nil) { contents($0, value) }
+            .frame(height: theme.barHeight)
+            .accessibilityHidden(true)
+    }
+
+    private func contents(_ size: CGSize, _ value: Double?) -> ShapeContents {
         let split = theme.hasRedZone && hasRedZone ? Theme.redZone : 1
-        ShapeDrawing { size in
-            let value = fraction.map { min(max($0, 0), 1) }
-            guard theme.bars == .smooth else {
-                let gap: CGFloat = theme.bars == .blocks ? 2 : 1.5
-                let cells = Cells(length: size.width, cell: theme.bars == .blocks ? size.height : 3, gap: gap)
-                func path(_ range: Range<Int>) -> CGPath {
-                    cells.path(range) { CGRect(x: $0, y: 0, width: $1, height: size.height) }
-                }
-                let (solid, red) = cells.lit(value ?? 0, split: split)
-                return ShapeContents(track: path(solid.count + red.count..<cells.count), solid: path(solid), red: path(red))
+        guard theme.bars == .smooth else {
+            let gap: CGFloat = theme.bars == .blocks ? 2 : 1.5
+            let cells = Cells(length: size.width, cell: theme.bars == .blocks ? size.height : 3, gap: gap)
+            func path(_ range: Range<Int>) -> CGPath {
+                cells.path(range) { CGRect(x: $0, y: 0, width: $1, height: size.height) }
             }
-            func bar(_ width: CGFloat) -> CGPath {
-                let radius = min(width, size.height) / 2
-                return CGPath(
-                    roundedRect: CGRect(x: 0, y: 0, width: width, height: size.height),
-                    cornerWidth: radius, cornerHeight: radius, transform: nil
-                )
-            }
-            let solid = value.map { bar(size.width * $0) }
-            guard let solid, let value, value > split else { return ShapeContents(track: bar(size.width), solid: solid) }
-            let start = size.width * split
-            let end = CGPath(rect: CGRect(x: start, y: 0, width: size.width - start, height: size.height), transform: nil)
-            return ShapeContents(track: bar(size.width), solid: solid.subtracting(end), red: solid.intersection(end))
+            let (solid, red) = cells.lit(value ?? 0, split: split)
+            return ShapeContents(track: path(solid.count + red.count..<cells.count), solid: path(solid), red: path(red))
         }
-        .frame(height: theme.barHeight)
-        .accessibilityHidden(true)
+        func bar(_ width: CGFloat) -> CGPath {
+            let radius = min(width, size.height) / 2
+            return CGPath(
+                roundedRect: CGRect(x: 0, y: 0, width: width, height: size.height),
+                cornerWidth: radius, cornerHeight: radius, transform: nil
+            )
+        }
+        let solid = value.map { bar(size.width * $0) }
+        guard let solid, let value, value > split else { return ShapeContents(track: bar(size.width), solid: solid) }
+        let start = size.width * split
+        let end = CGPath(rect: CGRect(x: start, y: 0, width: size.width - start, height: size.height), transform: nil)
+        return ShapeContents(track: bar(size.width), solid: solid.subtracting(end), red: solid.intersection(end))
     }
 }
 

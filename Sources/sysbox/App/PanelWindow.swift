@@ -9,6 +9,7 @@ final class PanelWindow {
     private(set) var halo: NSPanel?
     private var haloView: PanelHalo?
     private let content: DraggableHostingView
+    private let motion = MotionState()
 
     init(onDragEnd: @escaping () -> Void) {
         content = DraggableHostingView(rootView: PanelView())
@@ -32,7 +33,9 @@ final class PanelWindow {
     }
 
     /// Returns the size the window needs.
-    func setContent(_ view: PanelView) -> CGSize {
+    func setContent(_ view: PanelView, isAnimated: Bool = false) -> CGSize {
+        var view = view
+        view.motion = isAnimated ? motion : nil
         content.rootView = view
         content.layoutSubtreeIfNeeded()
         return content.fittingSize
@@ -43,6 +46,28 @@ final class PanelWindow {
         move(to: frame)
         window.orderFrontRegardless()
         updateHalo(frame)
+    }
+
+    /// Whether the panel can be seen and may move.
+    func setMoving(_ isMoving: Bool) {
+        guard isMoving != motion.isOn else { return }
+        motion.isOn = isMoving
+        breathe()
+    }
+
+    /// The glow outside the panel, in step with the glow inside.
+    private func breathe() {
+        guard let layer = halo?.contentView?.layer else { return }
+        let panel = content.rootView
+        let isBreathing = panel.motion?.isOn == true && panel.theme.activeMotion == .glow
+        guard isBreathing != (layer.animation(forKey: "loop") != nil) else { return }
+        layer.shouldRasterize = isBreathing
+        layer.rasterizationScale = window.backingScaleFactor
+        if isBreathing {
+            layer.add(Loop.animation("opacity", [Loop.faint, 1, Loop.faint], seconds: Loop.breath), forKey: "loop")
+        } else {
+            layer.removeAnimation(forKey: "loop")
+        }
     }
 
     private func updateHalo(_ frame: CGRect) {
@@ -62,6 +87,7 @@ final class PanelWindow {
         halo.setFrame(window.frame.insetBy(dx: -room, dy: -room), display: true)
         if self.halo == nil { window.addChildWindow(halo, ordered: .below) }
         self.halo = halo
+        breathe()
     }
 
     private func removeHalo() {
