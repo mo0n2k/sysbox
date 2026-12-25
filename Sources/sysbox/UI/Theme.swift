@@ -15,6 +15,22 @@ struct Theme: Equatable {
         case left, center, right
     }
 
+    enum Corners: String, CaseIterable {
+        case rounded, pixel
+    }
+
+    enum Bars: String, CaseIterable {
+        case smooth, segments, blocks
+    }
+
+    enum Graph: String, CaseIterable {
+        case line, columns, blocks
+    }
+
+    enum Separator: String, CaseIterable {
+        case none, line, dashed
+    }
+
     /// Allowed values, for the sliders and for files from elsewhere.
     enum Limits {
         static let opacity = 0.1...1.0
@@ -25,6 +41,8 @@ struct Theme: Equatable {
         static let textSize = 9.0...18.0
         static let spacing = 0.5...1.6
         static let width = 0.85...2.0
+        static let barSize = 1.0...4.0
+        static let glow = 0.0...1.0
     }
 
     var background = Background.seeThrough
@@ -43,6 +61,16 @@ struct Theme: Equatable {
     var gapSize = 1.0
     var borderWidth = 1.0
     var isDashed = false
+    /// The text color, if there is none.
+    var outlineColor: ThemeColor?
+    /// Pixel corners go in steps, which get larger with `cornerRadius`.
+    var corners = Corners.rounded
+    /// A zigzag at the bottom, like torn paper.
+    var isTorn = false
+    /// A sharp shadow to the bottom right.
+    var hasShadow = false
+    /// Of the outline and the headings. Values stay sharp.
+    var glow = 0.0
     var accentColor = ThemeColor(red: 0.62, green: 0.82, blue: 0.98)
     var textColor = ThemeColor(red: 1, green: 1, blue: 1)
     var typeface = Typeface.monospaced
@@ -51,6 +79,18 @@ struct Theme: Equatable {
     var spacing = 1.0
     /// Relative to the default width. The panel also gets wider with larger text.
     var width = 1.0
+    var bars = Bars.smooth
+    /// How thick bars are, relative to the default.
+    var barSize = 1.0
+    /// The part of a bar above 80% is red, where a high value is a warning.
+    var hasRedZone = false
+    var graph = Graph.line
+    /// Of bars and graphs. The accent color, if there is none.
+    var barColor: ThemeColor?
+    /// Dots between a name and its value.
+    var hasLeaders = false
+    /// Between the stats of one panel.
+    var separator = Separator.none
 
     static let standard = Theme()
 
@@ -64,7 +104,10 @@ struct Theme: Equatable {
     var text: Color { textColor.color.opacity(needsOutline ? 1 : 0.9) }
     var dimText: Color { textColor.color.opacity(needsOutline ? 0.88 : 0.6) }
     var track: Color { textColor.color.opacity(needsOutline ? 0.35 : 0.12) }
-    var borderColor: Color { textColor.color.opacity(border) }
+    var borderColor: Color { (outlineColor ?? textColor).color.opacity(border) }
+    var drawing: Color { (barColor ?? accentColor).color }
+    static let red = ThemeColor(red: 1, green: 0.24, blue: 0.16)
+    static let redZone = 0.8
 
     // MARK: Sizes
 
@@ -77,12 +120,16 @@ struct Theme: Equatable {
     /// Half of the title is above the border.
     var titleInset: CGFloat { showsTitle ? (headerHeight / 2).rounded(.up) : 0 }
     var topPadding: CGFloat { showsTitle ? max(padding, titleInset + 14) : padding }
+    var bottomPadding: CGFloat { padding + (isTorn ? PanelShape.toothHeight : 0) }
+    /// Room outside the background, for what is drawn there.
+    var glowRoom: CGFloat { glow > 0 && border > 0 ? 10 : 0 }
+    var shadowRoom: CGFloat { hasShadow && background != .none ? 5 : 0 }
     var moduleSpacing: CGFloat { (24 * spacing).rounded() }
     var rowSpacing: CGFloat { (8 * spacing).rounded() }
     var rowHeight: CGFloat { (14 * scale).rounded(.up) }
     var headerHeight: CGFloat { (16 * scale).rounded(.up) }
     var graphHeight: CGFloat { (28 * scale).rounded() }
-    var barHeight: CGFloat { max((3 * scale).rounded(), 2) }
+    var barHeight: CGFloat { max((3 * scale * barSize).rounded(), 2) }
 
     @MainActor var font: Font { Font(FontCache.font(typeface, size: textSize)) }
     private var headerSize: Double { textSize * 13 / 11 }

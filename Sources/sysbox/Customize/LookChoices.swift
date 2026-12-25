@@ -6,58 +6,81 @@ struct LookChoices: View {
     private var theme: Theme { customizer.setup.theme }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                ThemeList(customizer: customizer)
-                section("background") {
-                    Picker("background", selection: value(\.background)) {
-                        ForEach(Theme.Background.allCases, id: \.self) { Text($0.rawValue) }
-                    }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
-                    slider("strength", \.opacity, Theme.Limits.opacity)
-                        .disabled(theme.background == .solid || theme.background == .none)
-                    color("color", \.backgroundColor).disabled(theme.background == .none)
+        ScrollView { choices }
+    }
+
+    /// Must fit the column's width.
+    var choices: some View {
+        VStack(alignment: .leading, spacing: 20) {
+            ThemeList(customizer: customizer)
+            section("background") {
+                Picker("background", selection: value(\.background)) {
+                    ForEach(Theme.Background.allCases, id: \.self) { Text($0.rawValue) }
                 }
-                section("outline") {
-                    choice("corners", Binding { theme.cornerRadius == 0 ? "sharp" : "rounded" } set: { new in
-                        guard (new == "sharp") != (theme.cornerRadius == 0) else { return }
-                        customizer.change { $0.theme.cornerRadius = new == "sharp" ? 0 : Theme.standard.cornerRadius }
-                    }, ["sharp", "rounded"]) { $0 }
-                    if theme.cornerRadius > 0 { slider("roundness", \.cornerRadius, 1...Theme.Limits.cornerRadius.upperBound) }
-                    slider("strength", \.border, Theme.Limits.border, undoName: "border")
-                    if theme.border > 0 {
-                        slider("thickness", \.borderWidth, Theme.Limits.borderWidth)
-                        choice("line", value(\.isDashed), [false, true]) { $0 ? "dashed" : "solid" }
-                        Toggle("gap at the top", isOn: value(\.hasGap))
-                    }
-                    if theme.showsGap {
-                        choice("place", value(\.gapPlace), Theme.GapPlace.allCases) { $0.rawValue }
-                        slider("gap size", \.gapSize, Theme.Limits.gapSize)
-                        Toggle("name in the gap", isOn: value(\.hasTitle))
-                    }
-                }
-                section("text") {
-                    Picker("font", selection: value(\.typeface)) {
-                        ForEach(Theme.Typeface.allCases, id: \.self) { Text($0.rawValue) }
-                    }
-                    color("text color", \.textColor)
-                    color("accent color", \.accentColor)
-                    if !theme.isReadable {
-                        Label("This text may be hard to read on this background.", systemImage: "exclamationmark.triangle")
-                            .font(.callout)
-                            .foregroundStyle(.orange)
-                    }
-                    slider("size", \.textSize, Theme.Limits.textSize)
-                }
-                section("room") {
-                    slider("spacing", \.spacing, Theme.Limits.spacing)
-                    slider("width", \.width, Theme.Limits.width)
-                }
+                .pickerStyle(.segmented)
+                .controlSize(.small)
+                .labelsHidden()
+                slider("strength", \.opacity, Theme.Limits.opacity)
+                    .disabled(theme.background == .solid || theme.background == .none)
+                color("color", \.backgroundColor).disabled(theme.background == .none)
             }
-            .font(Theme.standard.font)
-            .padding(16)
+            section("outline") {
+                choice("corners", Binding { theme.cornerRadius == 0 ? "sharp" : theme.corners.rawValue } set: { new in
+                    customizer.change {
+                        $0.theme.corners = Theme.Corners(rawValue: new) ?? .rounded
+                        if (new == "sharp") != ($0.theme.cornerRadius == 0) {
+                            $0.theme.cornerRadius = new == "sharp" ? 0 : Theme.standard.cornerRadius
+                        }
+                    }
+                }, ["sharp"] + Theme.Corners.allCases.map(\.rawValue), isMenu: true) { $0 }
+                if theme.cornerRadius > 0 { slider(theme.corners == .pixel ? "step size" : "roundness", \.cornerRadius, 1...Theme.Limits.cornerRadius.upperBound) }
+                slider("strength", \.border, Theme.Limits.border, undoName: "border")
+                if theme.border > 0 {
+                    slider("thickness", \.borderWidth, Theme.Limits.borderWidth)
+                    ownColor("own outline color", "line color", \.outlineColor, theme.textColor)
+                    choice("line", value(\.isDashed), [false, true]) { $0 ? "dashed" : "solid" }
+                    Toggle("gap at the top", isOn: value(\.hasGap))
+                }
+                if theme.showsGap {
+                    choice("place", value(\.gapPlace), Theme.GapPlace.allCases, isMenu: true) { $0.rawValue }
+                    slider("gap size", \.gapSize, Theme.Limits.gapSize)
+                    Toggle("name in the gap", isOn: value(\.hasTitle))
+                }
+                slider("glow", \.glow, Theme.Limits.glow)
+                Toggle("torn bottom edge", isOn: value(\.isTorn))
+                Toggle("hard shadow", isOn: value(\.hasShadow)).disabled(theme.background == .none)
+            }
+            section("bars and graphs") {
+                choice("bars", value(\.bars), Theme.Bars.allCases, isMenu: true) { $0.rawValue }
+                slider("bar size", \.barSize, Theme.Limits.barSize)
+                Toggle("red above 80%", isOn: value(\.hasRedZone))
+                choice("graphs", value(\.graph), Theme.Graph.allCases, isMenu: true) { $0.rawValue }
+                ownColor("own bar color", "bar color", \.barColor, theme.accentColor)
+            }
+            section("rows") {
+                Toggle("dots between name and value", isOn: value(\.hasLeaders))
+                choice("divider", value(\.separator), Theme.Separator.allCases, isMenu: true) { $0.rawValue }
+            }
+            section("text") {
+                Picker("font", selection: value(\.typeface)) {
+                    ForEach(Theme.Typeface.allCases, id: \.self) { Text($0.rawValue) }
+                }
+                color("text color", \.textColor)
+                color("accent color", \.accentColor)
+                if !theme.isReadable {
+                    Label("This text may be hard to read on this background.", systemImage: "exclamationmark.triangle")
+                        .font(.callout)
+                        .foregroundStyle(.orange)
+                }
+                slider("size", \.textSize, Theme.Limits.textSize)
+            }
+            section("room") {
+                slider("spacing", \.spacing, Theme.Limits.spacing)
+                slider("width", \.width, Theme.Limits.width)
+            }
         }
+        .font(Theme.standard.font)
+        .padding(16)
     }
 
     private func section<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
@@ -87,20 +110,35 @@ struct LookChoices: View {
         }
     }
 
-    private func choice<Value: Hashable>(_ title: String, _ value: Binding<Value>, _ values: [Value], name: @escaping (Value) -> String) -> some View {
+    private func choice<Value: Hashable>(_ title: String, _ value: Binding<Value>, _ values: [Value], isMenu: Bool = false, name: @escaping (Value) -> String) -> some View {
         HStack {
             Text(title).foregroundStyle(.secondary).frame(width: 84, alignment: .leading)
-            Picker(title, selection: value) {
+            let picker = Picker(title, selection: value) {
                 ForEach(values, id: \.self) { Text(name($0)) }
             }
-            .pickerStyle(.segmented)
             .labelsHidden()
+            if isMenu { picker.pickerStyle(.menu) } else { picker.pickerStyle(.segmented) }
+        }
+    }
+
+    @ViewBuilder
+    private func ownColor(_ name: String, _ title: String, _ path: WritableKeyPath<Theme, ThemeColor?>, _ usual: ThemeColor) -> some View {
+        Toggle(name, isOn: Binding { theme[keyPath: path] != nil } set: { isOn in
+            customizer.change { $0.theme[keyPath: path] = isOn ? usual : nil }
+        })
+        if theme[keyPath: path] != nil {
+            color(title, Binding { theme[keyPath: path] ?? usual } set: { new in
+                customizer.change(joining: title) { $0.theme[keyPath: path] = new }
+            })
         }
     }
 
     private func color(_ title: String, _ path: WritableKeyPath<Theme, ThemeColor>) -> some View {
-        let color = smoothValue(title, path)
-        return ColorPicker(selection: Binding { color.wrappedValue.color } set: { new in
+        color(title, smoothValue(title, path))
+    }
+
+    private func color(_ title: String, _ color: Binding<ThemeColor>) -> some View {
+        ColorPicker(selection: Binding { color.wrappedValue.color } set: { new in
             if let new = ThemeColor(NSColor(new)) { color.wrappedValue = new }
         }, supportsOpacity: false) {
             Text(title).foregroundStyle(.secondary).frame(width: 84, alignment: .leading)
@@ -143,21 +181,30 @@ private struct ThemeList: View {
     private func swatch(_ named: NamedTheme) -> some View {
         let theme = named.theme
         let isCurrent = customizer.setup.theme == theme
+        var small = theme
+        small.cornerRadius = min(theme.cornerRadius, 14)
         return Button { customizer.change { $0.theme = theme } } label: {
             VStack(spacing: 5) {
                 Text(named.name)
                     .font(Font(FontCache.font(theme.typeface, size: 11)))
                     .foregroundStyle(theme.accent)
                     .lineLimit(1)
-                Capsule().fill(theme.text).frame(width: 34, height: 2)
+                if theme.bars == .smooth {
+                    Capsule().fill(theme.barColor?.color ?? theme.text).frame(width: 34, height: 2)
+                } else {
+                    HStack(spacing: 2) {
+                        ForEach(0..<(theme.bars == .blocks ? 5 : 8), id: \.self) { _ in theme.drawing }
+                    }
+                    .frame(width: 34, height: 5)
+                }
             }
             .padding(.horizontal, 6)
             .frame(maxWidth: .infinity)
             .frame(height: 44)
             .background {
-                RoundedRectangle(cornerRadius: min(theme.cornerRadius, 14))
+                PanelShape(theme: small)
                     .fill(theme.backgroundColor.color.opacity(theme.background == .none ? 0 : theme.background == .frosted ? 0.7 : 1))
-                    .strokeBorder(isCurrent ? Theme.standard.accent : theme.textColor.color.opacity(max(theme.border, 0.15)), lineWidth: isCurrent ? 2 : 1)
+                    .strokeBorder(isCurrent ? Theme.standard.accent : (theme.outlineColor ?? theme.textColor).color.opacity(max(theme.border, 0.15)), lineWidth: isCurrent ? 2 : 1)
             }
             .contentShape(Rectangle())
         }

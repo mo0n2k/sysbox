@@ -19,13 +19,35 @@ struct StatHeader: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            if !hidesNames { Text(label).foregroundStyle(theme.accent) }
+            if !hidesNames {
+                Text(label).foregroundStyle(theme.accent).modifier(Glow(color: theme.accent, strength: theme.glow))
+            }
             Spacer(minLength: 0)
             Text(value)
         }
         .font(theme.headerFont)
         .lineLimit(1)
         .frame(height: theme.headerHeight)
+    }
+}
+
+/// The space between a name and its value, with dots if the theme wants them.
+private struct Leader: View {
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        if theme.hasLeaders {
+            // Longer than any row and cut off, so that the dots of all rows line up.
+            Color.clear.frame(minWidth: 8, maxWidth: .infinity)
+                .overlay(alignment: .leading) {
+                    Text(" " + String(repeating: ".", count: 90)).foregroundStyle(theme.dimText.opacity(0.7)).fixedSize()
+                }
+                .clipped()
+                .padding(.trailing, 6)
+                .accessibilityHidden(true)
+        } else {
+            Spacer(minLength: 8)
+        }
     }
 }
 
@@ -37,7 +59,8 @@ struct StatRow: View {
     var body: some View {
         HStack(spacing: 0) {
             Text(label).foregroundStyle(theme.dimText).truncationMode(.tail)
-            Spacer(minLength: 8)
+                .fixedSize(horizontal: theme.hasLeaders && !value.isEmpty, vertical: false)
+            if value.isEmpty { Spacer(minLength: 0) } else { Leader() }
             Text(value).layoutPriority(1)
         }
         .lineLimit(1)
@@ -134,8 +157,8 @@ struct CoreGroupRow: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            Text(group.label).foregroundStyle(theme.dimText)
-            Spacer(minLength: 0)
+            Text(group.label).foregroundStyle(theme.dimText).fixedSize(horizontal: theme.hasLeaders, vertical: false)
+            Leader()
             CoreBars(cores: group.cores)
             Text(Format.percent(group.average))
                 .frame(width: FontCache.width(of: " 100%", theme.typeface, size: theme.textSize) + 6, alignment: .trailing)
@@ -146,10 +169,23 @@ struct CoreGroupRow: View {
 
 struct ThinBar: View {
     let fraction: Double?
+    /// Whether a high value is a warning.
+    var hasRedZone = true
     @Environment(\.theme) private var theme
 
     var body: some View {
+        let split = theme.hasRedZone && hasRedZone ? Theme.redZone : 1
         ShapeDrawing { size in
+            let value = fraction.map { min(max($0, 0), 1) }
+            guard theme.bars == .smooth else {
+                let gap: CGFloat = theme.bars == .blocks ? 2 : 1.5
+                let cells = Cells(length: size.width, cell: theme.bars == .blocks ? size.height : 3, gap: gap)
+                func path(_ range: Range<Int>) -> CGPath {
+                    cells.path(range) { CGRect(x: $0, y: 0, width: $1, height: size.height) }
+                }
+                let (solid, red) = cells.lit(value ?? 0, split: split)
+                return ShapeContents(track: path(solid.count + red.count..<cells.count), solid: path(solid), red: path(red))
+            }
             func bar(_ width: CGFloat) -> CGPath {
                 let radius = min(width, size.height) / 2
                 return CGPath(
@@ -157,13 +193,41 @@ struct ThinBar: View {
                     cornerWidth: radius, cornerHeight: radius, transform: nil
                 )
             }
-            return ShapeContents(
-                track: bar(size.width),
-                solid: fraction.map { bar(size.width * min(max($0, 0), 1)) }
-            )
+            let solid = value.map { bar(size.width * $0) }
+            guard let solid, let value, value > split else { return ShapeContents(track: bar(size.width), solid: solid) }
+            let start = size.width * split
+            let end = CGPath(rect: CGRect(x: start, y: 0, width: size.width - start, height: size.height), transform: nil)
+            return ShapeContents(track: bar(size.width), solid: solid.subtracting(end), red: solid.intersection(end))
         }
         .frame(height: theme.barHeight)
         .accessibilityHidden(true)
+    }
+}
+
+/// Splits a bar into equal cells that fill it exactly.
+struct Cells {
+    let count: Int
+    private let size: CGFloat
+    private let gap: CGFloat
+
+    init(length: CGFloat, cell: CGFloat, gap: CGFloat) {
+        count = max(Int((length + gap) / (cell + gap)), 1)
+        size = (length - CGFloat(count - 1) * gap) / CGFloat(count)
+        self.gap = gap
+    }
+
+    /// The cells that are on: first the normal ones, then those above `split`.
+    func lit(_ value: Double, split: Double) -> (solid: Range<Int>, red: Range<Int>) {
+        let lit = Int((min(max(value, 0), 1) * Double(count)).rounded())
+        let end = min(lit, Int((split * Double(count)).rounded()))
+        return (0..<end, end..<lit)
+    }
+
+    /// `rect` gets where a cell starts and how long it is.
+    func path(_ range: Range<Int>, _ rect: (CGFloat, CGFloat) -> CGRect) -> CGPath {
+        let path = CGMutablePath()
+        for index in range { path.addRect(rect(CGFloat(index) * (size + gap), size)) }
+        return path
     }
 }
 
@@ -178,13 +242,29 @@ struct CoreBars: View {
         ShapeDrawing { size in
             let track = CGMutablePath()
             let solid = CGMutablePath()
+            let red = CGMutablePath()
+            let split = theme.hasRedZone ? Theme.redZone : 1
             for (index, core) in cores.enumerated() {
                 let x = CGFloat(index) * (barWidth + gap)
+                guard theme.bars == .smooth else {
+                    let cells = Cells(length: size.height, cell: theme.bars == .blocks ? 3 : 1.5, gap: 1)
+                    let width = barWidth
+                    func path(_ range: Range<Int>) -> CGPath {
+                        cells.path(range) { CGRect(x: x, y: size.height - $0 - $1, width: width, height: $1) }
+                    }
+                    let lit = cells.lit(core ?? 0, split: split)
+                    track.addPath(path(lit.solid.count + lit.red.count..<cells.count))
+                    solid.addPath(path(lit.solid))
+                    red.addPath(path(lit.red))
+                    continue
+                }
                 track.addRect(CGRect(x: x, y: 0, width: barWidth, height: size.height))
                 let height = size.height * min(max(core ?? 0, 0), 1)
-                solid.addRect(CGRect(x: x, y: size.height - height, width: barWidth, height: height))
+                let above = max(height - size.height * split, 0)
+                solid.addRect(CGRect(x: x, y: size.height - height + above, width: barWidth, height: height - above))
+                if above > 0 { red.addRect(CGRect(x: x, y: size.height - height, width: barWidth, height: above)) }
             }
-            return ShapeContents(track: track, solid: solid)
+            return ShapeContents(track: track, solid: solid, red: red)
         }
         .frame(width: CGFloat(cores.count) * (barWidth + gap) - gap, height: theme.rowHeight - 2)
         .accessibilityHidden(true)
@@ -206,6 +286,7 @@ struct HistoryGraph: View {
             let values = history.values.suffix(readings)
             let top = leastTop.map { max($0, values.lazy.compactMap { $0 }.max() ?? 0) } ?? 1
             let step = size.width / CGFloat(max(readings - 1, 1))
+            if theme.graph != .line { return Self.columns(values, top: top, readings: readings, size: size, isBlocky: theme.graph == .blocks) }
             let start = size.width - CGFloat(values.count - 1) * step
             var runs: [[CGPoint]] = [[]]
             for (index, value) in values.enumerated() {
@@ -229,5 +310,21 @@ struct HistoryGraph: View {
         }
         .frame(height: theme.graphHeight)
         .accessibilityHidden(true)
+    }
+
+    /// One upright bar per reading. Blocks have no gaps, and heights in steps.
+    private static func columns(_ values: ArraySlice<Double?>, top: Double, readings: Int, size: CGSize, isBlocky: Bool) -> ShapeContents {
+        let step = size.width / CGFloat(readings)
+        let block = size.height / max((size.height / 4).rounded(), 1)
+        let path = CGMutablePath()
+        for (index, value) in values.enumerated() {
+            guard let value else { continue }
+            let fraction = min(max(value / top, 0), 1)
+            // At least a thin line, to tell a zero from a gap.
+            let height = isBlocky ? max((size.height * fraction / block).rounded(), 0.25) * block : max(size.height * fraction, 1)
+            let x = size.width - CGFloat(values.count - index) * step
+            path.addRect(CGRect(x: x, y: size.height - height, width: isBlocky ? step + 0.25 : max(step * 0.55, 1), height: height))
+        }
+        return ShapeContents(solid: path)
     }
 }

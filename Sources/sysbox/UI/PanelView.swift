@@ -30,11 +30,11 @@ struct PanelMetrics {
     let theme: Theme
     let isSeparate: Bool
 
-    private var innerPadding: CGFloat { isSeparate ? theme.padding : 0 }
-    private var verticalPadding: CGFloat { theme.titleInset + theme.topPadding + theme.padding }
-    var outerWidth: CGFloat { isSeparate ? 0 : 2 * theme.padding }
+    private var verticalPadding: CGFloat { theme.titleInset + theme.topPadding + theme.bottomPadding + room }
+    private var room: CGFloat { 2 * theme.glowRoom + theme.shadowRoom }
+    var outerWidth: CGFloat { isSeparate ? 0 : 2 * theme.padding + room }
     var outerHeight: CGFloat { isSeparate ? 0 : verticalPadding }
-    var columnWidth: CGFloat { theme.columnWidth + 2 * innerPadding }
+    var columnWidth: CGFloat { theme.columnWidth + (isSeparate ? 2 * theme.padding + room : 0) }
     var columnSpacing: CGFloat { isSeparate ? PanelPlacement.gap : theme.columnSpacing }
     var blockSpacing: CGFloat { isSeparate ? PanelPlacement.gap : theme.moduleSpacing }
 
@@ -67,6 +67,10 @@ struct PanelView: View {
                     ForEach(columns[index]) { block in
                         if isSeparate {
                             view(of: block).modifier(Framed(theme: theme, title: block.title))
+                        } else if theme.separator != .none, block.id != columns[index].first?.id {
+                            view(of: block).overlay(alignment: .top) {
+                                SeparatorLine(theme: theme).offset(y: -metrics.blockSpacing / 2)
+                            }
                         } else {
                             view(of: block)
                         }
@@ -102,10 +106,13 @@ private struct Framed: ViewModifier {
         if let theme {
             content
                 .modifier(Outline(color: theme.needsOutline ? theme.outline : nil))
-                .padding([.horizontal, .bottom], theme.padding)
+                .padding(.horizontal, theme.padding)
+                .padding(.bottom, theme.bottomPadding)
                 .padding(.top, theme.topPadding)
                 .background(PanelBackground(theme: theme, title: title))
                 .padding(.top, theme.titleInset)
+                .padding(theme.glowRoom)
+                .padding([.trailing, .bottom], theme.shadowRoom)
         } else {
             content
         }

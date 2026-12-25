@@ -4,6 +4,7 @@ import SwiftUI
 struct ShapeContents {
     var track: CGPath?
     var solid: CGPath?
+    var red: CGPath?
     var area: CGPath?
     var line: CGPath?
 }
@@ -17,7 +18,7 @@ struct ShapeDrawing: NSViewRepresentable {
 
     func updateNSView(_ view: ShapeLayerView, context: Context) {
         view.contents = contents
-        view.setColors(accent: context.environment.theme.accent, track: context.environment.theme.track)
+        view.setColors(accent: context.environment.theme.drawing, track: context.environment.theme.track)
         view.redraw()
     }
 }
@@ -27,6 +28,7 @@ final class ShapeLayerView: NSView {
     var contents: ((CGSize) -> ShapeContents)?
     private let track = CAShapeLayer()
     private let solid = CAShapeLayer()
+    private let red = CAShapeLayer()
     private let area = CAShapeLayer()
     private let line = CAShapeLayer()
 
@@ -35,7 +37,8 @@ final class ShapeLayerView: NSView {
         wantsLayer = true
         line.fillColor = nil
         line.lineWidth = 1
-        for shape in [track, solid, area, line] {
+        red.fillColor = NSColor(Theme.red.color).cgColor
+        for shape in [track, solid, red, area, line] {
             shape.actions = ["path", "contentsScale", "fillColor", "strokeColor"].reduce(into: [:]) { $0[$1] = NSNull() }
             layer?.addSublayer(shape)
         }
@@ -65,13 +68,13 @@ final class ShapeLayerView: NSView {
     override func viewDidChangeBackingProperties() {
         super.viewDidChangeBackingProperties()
         let scale = window?.backingScaleFactor ?? 2
-        [track, solid, area, line].forEach { $0.contentsScale = scale }
+        [track, solid, red, area, line].forEach { $0.contentsScale = scale }
     }
 
     func redraw() {
         guard let contents, bounds.width > 0, bounds.height > 0 else { return }
         let new = contents(bounds.size)
-        for (shape, path) in [(track, new.track), (solid, new.solid), (area, new.area), (line, new.line)]
+        for (shape, path) in [(track, new.track), (solid, new.solid), (red, new.red), (area, new.area), (line, new.line)]
         where shape.path != path {
             shape.path = path
         }

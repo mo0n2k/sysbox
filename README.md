@@ -24,7 +24,8 @@ It sits above the wallpaper and behind your windows, and looks the way you want 
 - **Ten kinds of stats:** CPU, GPU, memory, temperature, battery, network, storage,
   power, system and top processes, with small history graphs
 - **Build your own panel:** drag parts in, around and out, with undo
-- **Make it look like yours:** eight themes, or your own colors, fonts, sizes, outline and background
+- **Make it look like yours:** twelve themes, or your own colors, fonts, bars,
+  graphs, outline and background
 - **One panel or many:** up to four columns, or a panel for each stat
 - **Stays out of the way:** no Dock icon, shows on all Spaces, can be locked so
   that clicks pass through, snaps to edges, or floats on top
@@ -33,11 +34,12 @@ It sits above the wallpaper and behind your windows, and looks the way you want 
 
 ### Themes
 
-sysbox, outline, blueprint, paper, terminal, ember and bare, and one made with
-the outline settings. The eighth, glass, blurs what is behind it. Save your own, or share them
-as small JSON files.
+sysbox, receipt, gauge, neon, pixel, outline, blueprint, paper, terminal, ember and bare, and
+one made with the outline settings. The twelfth, glass, blurs what is behind it. Everything
+that makes a theme special, such as torn paper, block bars or glow, is a setting that you can
+mix with the rest. Save your own, or share them as small JSON files.
 
-![Eight looks side by side](docs/themes.jpg)
+![Twelve looks side by side](docs/themes.jpg)
 
 ### Layouts
 

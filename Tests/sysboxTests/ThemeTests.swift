@@ -28,6 +28,27 @@ import Testing
         #expect(old == Theme(border: 0.9, hasGap: true, borderWidth: 4))
     }
 
+    @Test func everyDrawingSettingSurvivesAFile() throws {
+        let theme = Theme(
+            outlineColor: ThemeColor(red: 1, green: 0, blue: 0), corners: .pixel, isTorn: true, hasShadow: true, glow: 0.5,
+            bars: .blocks, barSize: 2, hasRedZone: true, graph: .columns, barColor: ThemeColor(red: 0, green: 1, blue: 0),
+            hasLeaders: true, separator: .dashed
+        )
+        #expect(try ThemeFile.read(ThemeFile.data(for: NamedTheme(name: "x", theme: theme))).theme == theme)
+        let bad = Theme(dictionary: ["bars": "candy", "graph": 4, "corners": "", "separator": NSNull(), "barSize": 900.0, "glow": -3.0, "barColor": "x"])
+        #expect(bad == Theme(barSize: 4))
+    }
+
+    /// Exactly as sysbox 1.0.0 wrote it. It must look the same.
+    @Test func aThemeFromVersion1LooksTheSame() throws {
+        let file = Data("""
+        {"accentColor":"#D6EBFF","background":"none","backgroundColor":"#0A0B0E","border":0.9,"borderDashed":false,"borderGap":true,
+        "borderGapPlace":"left","borderGapSize":1,"borderTitle":true,"borderWidth":1,"cornerRadius":8,"font":"monospaced","name":"mine",
+        "opacity":0.82,"spacing":1,"sysboxTheme":1,"textColor":"#FFFFFF","textSize":11,"width":1}
+        """.utf8)
+        #expect(try ThemeFile.read(file).theme == NamedTheme.builtIn.first { $0.name == "outline" }?.theme)
+    }
+
     @Test func filesHoldOnlyTheLook() throws {
         let data = try ThemeFile.data(for: NamedTheme(name: "mine", theme: Theme()))
         let keys = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any]).keys
@@ -91,7 +112,12 @@ import Testing
         [(9.0, 0.5, 0.85), (18.0, 1.6, 2.0), (13.0, 1.0, 1.0)].map {
             Theme(typeface: typeface, textSize: $0.0, spacing: $0.1, width: $0.2)
         }
-    }
+    } + [
+        Theme(cornerRadius: 32, border: 1, corners: .pixel, isTorn: true, hasShadow: true, glow: 1, textSize: 9, spacing: 0.5, bars: .blocks,
+              barSize: 4, hasRedZone: true, graph: .blocks, hasLeaders: true, separator: .dashed),
+        Theme(background: .none, border: 1, isTorn: true, hasShadow: true, glow: 0.4, typeface: .serif, textSize: 18, width: 0.85,
+              bars: .segments, barSize: 1.7, graph: .columns, hasLeaders: true, separator: .line),
+    ]
 
     /// The window's size is worked out from these heights, so they must be exact.
     @Test(arguments: ThemeViewTests.themes.indices)
@@ -161,6 +187,39 @@ import Testing
         }
         // Never wider than the panel.
         #expect(theme.gap(for: String(repeating: "long", count: 30), width: 250) == 12...238)
+    }
+
+    @Test func barCellsFillTheBarAndLightUpInOrder() {
+        for length in stride(from: 5.0, to: 460, by: 7) {
+            for (cell, gap) in [(3.0, 1.5), (8, 2), (1.5, 1)] {
+                let cells = Cells(length: length, cell: cell, gap: gap)
+                let box = cells.path(0..<cells.count) { CGRect(x: $0, y: 0, width: $1, height: 1) }.boundingBox
+                #expect(abs(box.width - length) < 0.001)
+            }
+        }
+        let cells = Cells(length: 98, cell: 8, gap: 2)
+        #expect(cells.count == 10)
+        #expect(cells.lit(0, split: 0.8) == (0..<0, 0..<0))
+        #expect(cells.lit(0.5, split: 0.8) == (0..<5, 5..<5))
+        #expect(cells.lit(1, split: 0.8) == (0..<8, 8..<10))
+        #expect(cells.lit(7, split: 1) == (0..<10, 10..<10))
+    }
+
+    @Test func everyPanelShapeStaysInItsFrame() {
+        let frame = CGRect(x: 0, y: 0, width: 250, height: 90)
+        for corners in Theme.Corners.allCases {
+            for isTorn in [false, true] {
+                for radius in [0.0, 1, 12, 32] {
+                    let shape = PanelShape(theme: Theme(cornerRadius: radius, corners: corners, isTorn: isTorn))
+                    for inset in [0.0, 2] {
+                        let box = shape.inset(by: inset).path(in: frame).boundingRect
+                        #expect(abs(box.minX - inset) < 0.01 && abs(box.maxX - 250 + inset) < 0.01, "\(corners) \(isTorn) \(radius)")
+                        #expect(abs(box.minY - inset) < 0.01 && abs(box.maxY - 90 + inset) < 0.01, "\(corners) \(isTorn) \(radius)")
+                    }
+                    #expect(shape.path(in: frame).contains(CGPoint(x: 125, y: 45)))
+                }
+            }
+        }
     }
 
     @Test func pairValuesFitTheirSlotsInEveryFont() {

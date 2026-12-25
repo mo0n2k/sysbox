@@ -40,7 +40,7 @@ struct Screenshots {
                 panel(setup(["cpu", "gpu", "ram", "temperature", "battery", "network"], edit: { setup in
                     for index in setup.modules.indices { setup.modules[index].shown.removeAll { $0.hasSuffix("Clock") || $0 == "swap" } }
                 }), columns: 2)
-                panel(setup(["cpu", "battery", "system"], theme: "blueprint"))
+                panel(setup(["cpu", "battery", "storage"], theme: "pixel") { $0.modules[0].shown.removeAll { $0.hasSuffix("Clock") } })
             }
         }.frame(width: 1280, height: 700))
     }
@@ -50,7 +50,9 @@ struct Screenshots {
         try await save("themes", ZStack {
             Wallpaper()
             Grid(horizontalSpacing: 34, verticalSpacing: 34) {
-                ForEach([["sysbox", "outline", "blueprint", "paper"], ["terminal", "ember", "bare", "sharp"]], id: \.self) { row in
+                ForEach([
+                    ["sysbox", "receipt", "gauge", "neon"], ["pixel", "outline", "blueprint", "paper"], ["terminal", "ember", "bare", "sharp"],
+                ], id: \.self) { row in
                     GridRow {
                         ForEach(row, id: \.self) { name in
                             panel(setup(["cpu", "ram"], theme: name == "sharp" ? "outline" : name) { setup in
@@ -66,7 +68,7 @@ struct Screenshots {
                     }
                 }
             }
-        }.frame(width: 1280, height: 760))
+        }.frame(width: 1320, height: 1120))
     }
 
     @Test func layouts() async throws {

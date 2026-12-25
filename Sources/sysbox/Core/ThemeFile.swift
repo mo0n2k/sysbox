@@ -44,19 +44,48 @@ struct NamedTheme: Equatable, Identifiable {
             opacity: 0.92, backgroundColor: ThemeColor(red: 0.04, green: 0.17, blue: 0.4), cornerRadius: 3, border: 0.4,
             accentColor: ThemeColor(red: 0.56, green: 0.82, blue: 1), textColor: ThemeColor(red: 0.87, green: 0.94, blue: 1)
         )),
+        NamedTheme(name: "receipt", theme: Theme(
+            background: .solid, opacity: 1, backgroundColor: ThemeColor(red: 0.98, green: 0.97, blue: 0.94),
+            cornerRadius: 0, border: 0.14, isTorn: true, accentColor: ThemeColor(red: 0.1, green: 0.1, blue: 0.11),
+            textColor: ThemeColor(red: 0.1, green: 0.1, blue: 0.11), hasLeaders: true, separator: .dashed
+        )),
+        NamedTheme(name: "gauge", theme: Theme(
+            background: .solid, opacity: 1, backgroundColor: ThemeColor(red: 0.02, green: 0.02, blue: 0.02),
+            cornerRadius: 5, border: 0.3, borderWidth: 1.5, outlineColor: ThemeColor(red: 1, green: 0.69, blue: 0.1),
+            accentColor: ThemeColor(red: 1, green: 0.69, blue: 0.1), textColor: ThemeColor(red: 1, green: 0.9, blue: 0.7),
+            bars: .segments, barSize: 2.6, hasRedZone: true, graph: .columns, separator: .line
+        )),
+        NamedTheme(name: "neon", theme: Theme(
+            opacity: 0.7, backgroundColor: ThemeColor(red: 0.05, green: 0.02, blue: 0.1), cornerRadius: 16,
+            border: 1, borderWidth: 2, outlineColor: ThemeColor(red: 1, green: 0.25, blue: 0.68), glow: 0.9,
+            accentColor: ThemeColor(red: 1, green: 0.5, blue: 0.8), typeface: .rounded,
+            barColor: ThemeColor(red: 0.2, green: 0.93, blue: 1)
+        )),
+        NamedTheme(name: "pixel", theme: Theme(
+            background: .solid, opacity: 1, backgroundColor: ThemeColor(red: 0.16, green: 0.12, blue: 0.33), cornerRadius: 12,
+            border: 1, borderWidth: 3, outlineColor: ThemeColor(red: 1, green: 0.95, blue: 0.91), corners: .pixel, hasShadow: true,
+            accentColor: ThemeColor(red: 1, green: 0.82, blue: 0.25), textColor: ThemeColor(red: 1, green: 0.95, blue: 0.91),
+            bars: .blocks, barSize: 2.7, graph: .blocks, barColor: ThemeColor(red: 0.3, green: 0.88, blue: 0.62)
+        )),
     ]
 }
 
 extension Theme {
     /// As in a theme file, and in the settings.
     var dictionary: [String: Any] {
-        [
+        var values: [String: Any] = [
             "background": background.rawValue, "opacity": opacity, "backgroundColor": backgroundColor.hex,
             "cornerRadius": cornerRadius, "border": border,
             "borderGap": hasGap, "borderTitle": hasTitle,
             "borderGapPlace": gapPlace.rawValue, "borderGapSize": gapSize, "borderWidth": borderWidth, "borderDashed": isDashed, "accentColor": accentColor.hex, "textColor": textColor.hex,
             "font": typeface.rawValue, "textSize": textSize, "spacing": spacing, "width": width,
+            "corners": corners.rawValue, "tornEdge": isTorn, "shadow": hasShadow, "glow": glow,
+            "bars": bars.rawValue, "barSize": barSize, "redZone": hasRedZone, "graph": graph.rawValue,
+            "leaders": hasLeaders, "separator": separator.rawValue,
         ]
+        values["borderColor"] = outlineColor?.hex
+        values["barColor"] = barColor?.hex
+        return values
     }
 
     /// Never fails: whatever is missing, damaged or unknown keeps its default, and
@@ -88,6 +117,18 @@ extension Theme {
         set(\.textSize, number("textSize", Limits.textSize))
         set(\.spacing, number("spacing", Limits.spacing))
         set(\.width, number("width", Limits.width))
+        set(\.outlineColor, text("borderColor").flatMap(ThemeColor.init(hex:)))
+        set(\.corners, text("corners").flatMap(Corners.init))
+        set(\.isTorn, dictionary["tornEdge"] as? Bool)
+        set(\.hasShadow, dictionary["shadow"] as? Bool)
+        set(\.glow, number("glow", Limits.glow))
+        set(\.bars, text("bars").flatMap(Bars.init))
+        set(\.barSize, number("barSize", Limits.barSize))
+        set(\.hasRedZone, dictionary["redZone"] as? Bool)
+        set(\.graph, text("graph").flatMap(Graph.init))
+        set(\.barColor, text("barColor").flatMap(ThemeColor.init(hex:)))
+        set(\.hasLeaders, dictionary["leaders"] as? Bool)
+        set(\.separator, text("separator").flatMap(Separator.init))
     }
 }
 

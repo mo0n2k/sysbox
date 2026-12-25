@@ -220,6 +220,20 @@ import Testing
 
     private var shown: [String] { panel.columns.flatMap { $0 }.map(\.id) }
 
+    @Test func lookSettingsFitTheirColumn() {
+        for named in NamedTheme.builtIn {
+            customizer.change {
+                $0.theme = named.theme
+                $0.theme.hasGap = true
+                $0.theme.outlineColor = named.theme.textColor
+                $0.theme.barColor = named.theme.textColor
+            }
+            let view = NSHostingController(rootView: LookChoices(customizer: customizer).choices)
+            let width = view.sizeThatFits(in: CGSize(width: 300, height: 5000)).width
+            #expect(width <= 300, "\(named.name) needs \(width)")
+        }
+    }
+
     @Test func changesReachThePanelAndCanBeUndone() {
         defer { panel.window.orderOut(nil) }
         let start = customizer.setup

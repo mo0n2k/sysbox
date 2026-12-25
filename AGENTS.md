@@ -88,6 +88,10 @@ copy or commit the private key.
 - Changing values must not change the panel's size. Each element's `kind` gives its
   height, and `ThemeViewTests` checks that against the real view in many themes.
 - The look comes from the `theme` in the environment, never from fixed numbers.
+- A theme is only data: its special parts (bar and graph style, torn edge, glow, dots) are settings
+  in `Theme` that work with any theme, so never check for a theme's name. New ones are off by default
+  and keep the file version, so that older copies of sysbox can still read the file.
+- Glow and shadows go only on things that don't change, such as headings and the outline.
 - `DesktopPanel` shows one `PanelWindow`, or one per module. `CoverCheck` looks at each,
   and `Monitor.show` reads only the modules whose panel can be seen.
 - Theme files are untrusted: `Theme(dictionary:)` ignores bad values and limits the rest.
