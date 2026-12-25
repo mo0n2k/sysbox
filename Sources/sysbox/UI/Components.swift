@@ -54,6 +54,8 @@ private struct Leader: View {
 struct StatRow: View {
     let label: String
     let value: String
+    /// A small mark in front of the value.
+    var symbol: String?
     @Environment(\.theme) private var theme
 
     var body: some View {
@@ -61,6 +63,10 @@ struct StatRow: View {
             Text(label).foregroundStyle(theme.dimText).truncationMode(.tail)
                 .fixedSize(horizontal: theme.hasLeaders && !value.isEmpty, vertical: false)
             if value.isEmpty { Spacer(minLength: 0) } else { Leader() }
+            if let symbol {
+                Image(systemName: symbol).font(.system(size: theme.textSize * 0.8)).foregroundStyle(theme.drawing)
+                    .padding(.trailing, 4)
+            }
             Text(value).layoutPriority(1)
         }
         .lineLimit(1)

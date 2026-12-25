@@ -39,7 +39,7 @@ Output goes to `.build`. Set `SYSBOX_BUILD_DIR` to put it somewhere else.
 - `Modules/<Name>/`: one folder per stat
 - `PrivateAPI/`: the only place for undocumented Apple APIs: `IOReport` (time in
   each performance state), `FrequencyTable` (what speed each state is), `SMC` and
-  `TemperatureKeys` (sensors), `PowerSensor`, `BatteryRegistry`
+  `TemperatureKeys` (sensors), `PowerSensor`, `BatteryRegistry`, `PowerSourceList` (batteries of accessories)
 
 `Monitor` calls `refresh()` on every module that is on and visible every 1, 2, 5 or 10
 seconds, so rates must use the real time between readings. Each
@@ -64,6 +64,9 @@ on an M4.
 3. `<Name>Module.swift`: implements `StatModule`, holds the latest values and lists
    its elements, built from the pieces in `UI/Components.swift`.
 4. Add it to `ModuleRegistry.makeAll()`.
+
+A module that lists a changing number of things has a fixed number of places, as in `DevicesModule`
+(`.meters(4)`), and says how many are left out.
 
 An element with `replaces` starts hidden and stands in for others, such as two
 values on one line (`PairRow`). Its text always has the same length.
@@ -98,6 +101,8 @@ copy or commit the private key.
 - `DesktopPanel` shows one `PanelWindow`, or one per module. `CoverCheck` looks at each,
   and `Monitor.show` reads only the modules whose panel can be seen.
 - Theme files are untrusted: `Theme(dictionary:)` ignores bad values and limits the rest.
+- Accessories in `PowerSourceList` carry names, addresses and serial numbers. `DeviceBattery` keeps only the
+  type, level and charging state. Never show, log or commit the rest, and use made-up entries in tests.
 - Never show the local IP address in tests, logs or screenshots.
 - The saved layout lists removed elements too, so that an element added by a newer
   version shows up. A new layout format gets a new key, `panel.layout.v2`, and

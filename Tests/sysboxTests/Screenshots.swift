@@ -40,7 +40,10 @@ struct Screenshots {
                 panel(setup(["cpu", "gpu", "ram", "temperature", "battery", "network"], edit: { setup in
                     for index in setup.modules.indices { setup.modules[index].shown.removeAll { $0.hasSuffix("Clock") || $0 == "swap" } }
                 }), columns: 2)
-                panel(setup(["cpu", "battery", "storage"], theme: "pixel") { $0.modules[0].shown.removeAll { $0.hasSuffix("Clock") } })
+                panel(setup(["cpu", "storage", "devices"], theme: "pixel") { setup in
+                    setup.modules[0].shown.removeAll { $0.hasSuffix("Clock") }
+                    setup.modules.append(setup.modules.remove(at: setup.modules.firstIndex { $0.id == "devices" }!))
+                })
             }
         }.frame(width: 1280, height: 700))
     }
@@ -171,6 +174,11 @@ enum Sample {
             (reading.fraction, reading.state, reading.minutesLeft) = (0.82, .onBattery, 547)
             (reading.health, reading.cycles) = (0.98, 42)
             battery.reading = reading
+        case let devices as DevicesModule:
+            devices.devices = [
+                .init(label: "macbook", fraction: 0.82), .init(label: "airpods", fraction: 0.95, sides: .init(left: 0.95, right: 1)),
+                .init(label: "airpods case", fraction: 0.55, isCharging: true),
+            ]
         case let network as NetworkModule:
             network.hidesAddress = true
             network.speed = .init(incoming: 2_140_000, outgoing: 41_000)

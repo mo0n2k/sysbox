@@ -407,7 +407,7 @@ import Testing
         for index in monitor.modules.indices { customizer.setShown(PanelPart(module: monitor.modules[index].id), true) }
         customizer.change { $0.arrangement.isSeparate = true }
         #expect(!panel.window.isVisible)
-        #expect(panel.windows.count == 10)
+        #expect(panel.windows.count == monitor.modules.count)
         #expect(panel.windows.allSatisfy { $0.modules.count == 1 && $0.window.alphaValue == 0 })
         func overlaps() -> Bool {
             let frames = panel.windows.map(\.window.frame)
@@ -424,7 +424,7 @@ import Testing
         #expect(monitor.modules.map { settings.topLeft(of: $0.id) } == places)
 
         customizer.setShown(PanelPart(module: "gpu"), false)
-        #expect(panel.windows.count == 9)
+        #expect(panel.windows.count == monitor.modules.count - 1)
         #expect(settings.setup(for: monitor.modules) == customizer.setup)
     }
 

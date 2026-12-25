@@ -1,5 +1,11 @@
 # Changes
 
+## 1.0.3
+
+- New stat, **devices:** the batteries of your MacBook, AirPods, their case and other accessories that
+  macOS lists, each with a bar and a charging mark. It's off until you turn it on in the menu
+  or in "customize…".
+
 ## 1.0.2
 
 - Fixed: glow and hard shadow made panels larger and moved them. They now stay exactly where

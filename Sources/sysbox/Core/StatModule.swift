@@ -31,6 +31,8 @@ struct StatElement: Identifiable {
     /// Decides the height, which must not depend on the readings.
     enum Kind: Equatable {
         case header, bar, graph, rows(Int)
+        /// Rows with a bar below each.
+        case meters(Int)
 
         func height(_ theme: Theme) -> CGFloat {
             switch self {
@@ -38,6 +40,8 @@ struct StatElement: Identifiable {
             case .bar: theme.barHeight
             case .graph: theme.graphHeight
             case .rows(let count): theme.rowHeight * CGFloat(count) + theme.rowSpacing * CGFloat(max(count - 1, 0))
+            case .meters(let count):
+                (theme.rowHeight + theme.meterSpacing + theme.barHeight) * CGFloat(count) + theme.rowSpacing * CGFloat(max(count - 1, 0))
             }
         }
     }

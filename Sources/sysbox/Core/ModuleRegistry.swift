@@ -8,6 +8,7 @@ enum ModuleRegistry {
             RAMModule(),
             TemperatureModule(),
             BatteryModule(),
+            DevicesModule(),
             NetworkModule(),
             StorageModule(),
             PowerModule(),

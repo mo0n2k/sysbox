@@ -21,8 +21,8 @@ It sits above the wallpaper and behind your windows, and looks the way you want 
 
 ## Features
 
-- **Ten kinds of stats:** CPU, GPU, memory, temperature, battery, network, storage,
-  power, system and top processes, with small history graphs
+- **Eleven kinds of stats:** CPU, GPU, memory, temperature, battery, device batteries, network,
+  storage, power, system and top processes, with small history graphs
 - **Build your own panel:** drag parts in, around and out, with undo
 - **Make it look like yours:** twelve themes, or your own colors, fonts, bars,
   graphs, outline and background
@@ -86,8 +86,9 @@ The only thing it connects to is GitHub, for updates: that request holds the
 app's version and, like any download, comes from your IP address. Turn
 off the daily check and it connects only when you ask.
 
-It reads usage counters, sensors, battery data, your built-in drive's free space, your
-local IP address, and the names of your own running processes if you turn on "top processes".
+It reads usage counters, sensors, battery data, your built-in drive's free space and your
+local IP address. If you turn them on, "devices" reads the batteries of your accessories, and
+"top processes" the names of your own running processes.
 
 ## How accurate it is
 
@@ -110,6 +111,12 @@ Some other numbers need a word too:
 - **Time left** is macOS's own estimate, `n/a` while it is still working it out.
 - **Network** counts Wi-Fi and Ethernet only. VPN traffic goes through those, so
   it is counted once. "Since boot" starts over if an adapter is unplugged.
+- **Devices** shows the Mac's battery and those of accessories such as AirPods and their case, from
+  the list that macOS keeps. sysbox can only show what is in that list. MacBook, AirPods and
+  AirPods case are checked. Watch, mouse, keyboard and trackpad should appear if macOS
+  lists them, but that is untested. macOS doesn't say how old a level is, so one may be
+  out of date for a device that isn't in use. sysbox looks every 30 seconds, and
+  shows the kind of device, never its name.
 - **Storage** is the Mac's built-in drive. Free space includes what macOS can
   clear when it needs room, as in Finder, and is checked once a minute.
 - **Top processes** leaves out the system's processes, because macOS only shows

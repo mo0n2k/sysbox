@@ -31,7 +31,8 @@ struct LayoutPreset: Identifiable, Sendable {
 
     static let compact = [
         "cpu": ["number", "bar"], "gpu": ["number", "bar"], "ram": ["number", "bar"],
-        "temperature": ["title", "chipPair"], "battery": ["number", "bar"], "network": ["title", "speedPair"],
+        "temperature": ["title", "chipPair"], "battery": ["number", "bar"], "devices": ["title", "devices"],
+        "network": ["title", "speedPair"],
         "storage": ["number", "bar"], "power": ["title", "wholeMac"], "system": ["title", "time", "uptime"],
         "processes": ["title", "cpu"],
     ]

@@ -126,6 +126,8 @@ struct Theme: Equatable {
     var haloRoom: CGFloat { glow > 0 && border > 0 ? 12 : shadowOffset }
     var moduleSpacing: CGFloat { (24 * spacing).rounded() }
     var rowSpacing: CGFloat { (8 * spacing).rounded() }
+    /// Between a row and its own bar.
+    var meterSpacing: CGFloat { (rowSpacing * 0.4).rounded() }
     var rowHeight: CGFloat { (14 * scale).rounded(.up) }
     var headerHeight: CGFloat { (16 * scale).rounded(.up) }
     var graphHeight: CGFloat { (28 * scale).rounded() }

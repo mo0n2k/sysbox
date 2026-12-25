@@ -1,6 +1,6 @@
 # Private API code goes here, and nowhere else
 
-Clock speeds, GPU usage and temperatures need undocumented parts of macOS that any
+Clock speeds, GPU usage, temperatures and the batteries of accessories need undocumented parts of macOS that any
 update can change.
 
 Rules:
