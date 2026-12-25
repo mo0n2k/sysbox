@@ -5,7 +5,30 @@ struct PanelSetup: Equatable {
         var isOn: Bool
         /// Element ids from top to bottom. Never empty for a module that has elements.
         var shown: [String]
+        /// What a new panel shows.
         let defaults: [String]
+        /// Every element there is, in the usual order.
+        let all: [String]
+        /// For elements that stand in for others: which ones.
+        let replaces: [String: [String]]
+
+        init(id: String, isOn: Bool, shown: [String]? = nil, defaults: [String], all: [String]? = nil, replaces: [String: [String]] = [:]) {
+            self.id = id
+            self.isOn = isOn
+            self.shown = shown ?? defaults
+            self.defaults = defaults
+            self.all = all ?? defaults
+            self.replaces = replaces
+        }
+
+        @MainActor
+        init(_ module: any StatModule, isOn: Bool) {
+            let elements = module.elements
+            self.init(
+                id: module.id, isOn: isOn, defaults: elements.filter(\.replaces.isEmpty).map(\.id), all: elements.map(\.id),
+                replaces: Dictionary(uniqueKeysWithValues: elements.filter { !$0.replaces.isEmpty }.map { ($0.id, $0.replaces) })
+            )
+        }
     }
 
     /// Every module, in panel order. Modules that are off keep their place and parts.
@@ -38,23 +61,25 @@ struct PanelSetup: Equatable {
     }
 
     /// Adds or moves an element before position `index` of the ones shown. Without
-    /// an index, a new element goes to its usual place.
+    /// an index, a new element goes to its usual place. A stand-in, such as upload and
+    /// download side by side, replaces the separate rows.
     mutating func placeElement(_ element: String, in id: String, at index: Int? = nil) {
         guard let position = modules.firstIndex(where: { $0.id == id }),
-              modules[position].defaults.contains(element) else { return }
+              modules[position].all.contains(element) else { return }
         // A module that is off starts with just this element.
         var shown = modules[position].isOn ? modules[position].shown : []
         modules[position].isOn = true
-        let old = shown.firstIndex(of: element)
+        let isNew = !shown.contains(element)
+        let replaced = isNew ? modules[position].replaces[element] ?? [] : []
+        // Without an index, a stand-in takes the place of what it replaces.
+        let index = index ?? shown.firstIndex(where: replaced.contains)
         if let index {
-            var index = min(max(index, 0), shown.count)
-            if let old {
-                shown.remove(at: old)
-                if old < index { index -= 1 }
-            }
-            shown.insert(element, at: index)
-        } else if old == nil {
-            shown.insertMissing([element], order: modules[position].defaults)
+            let target = min(max(index, 0), shown.count)
+            let before = shown[..<target].filter { $0 != element && !replaced.contains($0) }
+            let after = shown[target...].filter { $0 != element && !replaced.contains($0) }
+            shown = before + [element] + after
+        } else if isNew {
+            shown.insertMissing([element], order: modules[position].all)
         }
         modules[position].shown = shown
     }

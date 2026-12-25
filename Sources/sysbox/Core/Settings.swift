@@ -88,18 +88,17 @@ final class Settings {
         return PanelSetup(
             modules: order.compactMap { id in
                 guard let module = modules.first(where: { $0.id == id }) else { return nil }
-                let all = module.elements.map(\.id)
+                var entry = PanelSetup.Module(module, isOn: isEnabled(module))
                 func list(_ value: Any?) -> [String] {
-                    (value as? [Any] ?? []).compactMap { $0 as? String }.cleaned(allowed: all)
+                    (value as? [Any] ?? []).compactMap { $0 as? String }.cleaned(allowed: entry.all)
                 }
                 var elements = list(shown?[id])
-                if elements.isEmpty {
-                    elements = all
-                } else {
+                if !elements.isEmpty {
                     let removed = list(hidden?[id])
-                    elements.insertMissing(all.filter { !removed.contains($0) }, order: all)
+                    elements.insertMissing(entry.defaults.filter { !removed.contains($0) }, order: entry.all)
+                    entry.shown = elements
                 }
-                return PanelSetup.Module(id: id, isOn: isEnabled(module), shown: elements, defaults: all)
+                return entry
             },
             display: display,
             refreshSeconds: refreshSeconds

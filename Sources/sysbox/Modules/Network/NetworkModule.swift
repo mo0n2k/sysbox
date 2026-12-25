@@ -45,11 +45,21 @@ extension NetworkModule {
             StatElement("graph") { HistoryGraph(history: self.history, leastTop: 100_000) },
             StatElement("download") { SpeedRow(label: "download", bytesPerSecond: self.speed?.incoming) },
             StatElement("upload") { SpeedRow(label: "upload", bytesPerSecond: self.speed?.outgoing) },
+            StatElement("speedPair", title: "up / down", replaces: ["download", "upload"]) {
+                SpeedPairRow(first: (self.speed?.outgoing, "up"), second: (self.speed?.incoming, "down"))
+            },
             StatElement("downloaded", title: "total down") {
                 StatRow(label: "down since boot", value: Format.decimalBytes(self.total.map { Double($0.incoming) }))
             },
             StatElement("uploaded", title: "total up") {
                 StatRow(label: "up since boot", value: Format.decimalBytes(self.total.map { Double($0.outgoing) }))
+            },
+            StatElement("totalPair", title: "total up / down", replaces: ["downloaded", "uploaded"]) {
+                PairRow(
+                    label: "total",
+                    first: .init(text: Format.shortBytes(self.total.map { Double($0.outgoing) }), name: "up", width: 7),
+                    second: .init(text: Format.shortBytes(self.total.map { Double($0.incoming) }), name: "down", width: 7)
+                )
             },
             StatElement("address", title: "local ip") {
                 StatRow(label: "local ip", value: self.hidesAddress ? "hidden" : self.address ?? Format.missing)

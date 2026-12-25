@@ -23,6 +23,7 @@ extension TemperatureModule {
             StatElement("gpu") {
                 TemperatureRow(label: "gpu", celsius: self.reading.gpu, isIdle: self.reading.isGPUAsleep)
             },
+            StatElement("chipPair", title: "cpu / gpu", replaces: ["cpu", "gpu"]) { TemperaturePairRow(reading: self.reading) },
             StatElement("battery") { TemperatureRow(label: "battery", celsius: self.reading.battery) },
         ]
     }

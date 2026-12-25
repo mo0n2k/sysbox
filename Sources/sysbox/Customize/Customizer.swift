@@ -83,10 +83,7 @@ final class Customizer {
 
     func reset() {
         change { new in
-            new = PanelSetup(modules: monitor.modules.map { module in
-                let elements = module.elements.map(\.id)
-                return PanelSetup.Module(id: module.id, isOn: module.enabledByDefault, shown: elements, defaults: elements)
-            })
+            new = PanelSetup(modules: monitor.modules.map { PanelSetup.Module($0, isOn: $0.enabledByDefault) })
         }
     }
 

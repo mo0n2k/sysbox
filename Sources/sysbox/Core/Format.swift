@@ -43,6 +43,31 @@ enum Format {
         return String(format: unit == 0 ? "%.0f %@" : "%.1f %@", value, units[unit])
     }
 
+    /// At most 9 characters, for two speeds on one line.
+    static func shortSpeed(_ bytesPerSecond: Double?, unit: SpeedUnit = .bytes) -> String {
+        switch unit {
+        case .bytes: short(bytesPerSecond, units: ["B/s", "KB/s", "MB/s", "GB/s"])
+        case .bits: short(bytesPerSecond.map { $0 * 8 }, units: ["b/s", "kb/s", "Mb/s", "Gb/s"])
+        }
+    }
+
+    /// At most 7 characters.
+    static func shortBytes(_ bytes: Double?) -> String {
+        short(bytes, units: ["B", "KB", "MB", "GB", "TB"])
+    }
+
+    /// Three digits: 2.14, 21.4, 214.
+    private static func short(_ value: Double?, units: [String]) -> String {
+        guard var value, value.isFinite, value >= 0 else { return missing }
+        var unit = 0
+        while value >= 999.5, unit < units.count - 1 {
+            value /= 1000
+            unit += 1
+        }
+        let digits = unit == 0 || value >= 99.95 ? 0 : value >= 9.995 ? 1 : 2
+        return String(format: "%.\(digits)f %@", value, units[unit])
+    }
+
     static func watts(_ value: Double?) -> String {
         guard let value, value.isFinite else { return missing }
         return String(format: "%.1f W", value)

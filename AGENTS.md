@@ -55,6 +55,9 @@ on an M4.
    its elements, built from the pieces in `UI/Components.swift`.
 4. Add it to `ModuleRegistry.makeAll()`.
 
+An element with `replaces` starts hidden and stands in for others, such as two
+values on one line (`PairRow`). Its text always has the same length.
+
 ## Rules
 
 - Never show a guessed number. A failed reading is `nil` and shows as `n/a`.

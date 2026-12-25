@@ -41,7 +41,7 @@ final class CPUModule: StatModule {
     }
 
     func use(_ elements: Set<String>) {
-        let needed = !elements.isDisjoint(with: ["performanceClock", "efficiencyClock"])
+        let needed = !elements.isDisjoint(with: ["performanceClock", "efficiencyClock", "clockPair"])
         guard needed != readsClocks else { return }
         readsClocks = needed
         clocks = nil
@@ -70,6 +70,12 @@ extension CPUModule {
             },
             StatElement("performanceClock") { StatRow(label: "performance clock", value: Format.clock(megahertz: self.clocks?.performance)) },
             StatElement("efficiencyClock") { StatRow(label: "efficiency clock", value: Format.clock(megahertz: self.clocks?.efficiency)) },
+            StatElement("clockPair", title: "both clocks", replaces: ["performanceClock", "efficiencyClock"]) {
+                PairRow(
+                    first: .init(text: Format.clock(megahertz: self.clocks?.performance), name: "perf", width: 8),
+                    second: .init(text: Format.clock(megahertz: self.clocks?.efficiency), name: "eff", width: 8)
+                )
+            },
             StatElement("load") {
                 StatRow(
                     label: "load",

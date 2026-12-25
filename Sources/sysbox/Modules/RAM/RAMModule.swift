@@ -41,6 +41,12 @@ extension RAMModule {
             StatElement("graph") { HistoryGraph(history: self.history) },
             StatElement("used") { StatRow(label: "used", value: Format.gigabytes(self.used)) },
             StatElement("total") { StatRow(label: "total", value: Format.gigabytes(self.total)) },
+            StatElement("usedPair", title: "used / total", replaces: ["used", "total"]) {
+                PairRow(
+                    first: .init(text: Format.gigabytes(self.used), name: "used", width: 8),
+                    second: .init(text: Format.gigabytes(self.total), name: "total", width: 8)
+                )
+            },
             StatElement("pressure") { StatRow(label: "pressure", value: self.pressure?.label ?? Format.missing) },
             StatElement("swap") { StatRow(label: "swap", value: Format.gigabytes(self.swap)) },
         ]

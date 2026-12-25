@@ -50,6 +50,24 @@ import Testing
         #expect(new["a"]?.shown.count == 3)
     }
 
+    @Test func aPairReplacesItsRows() {
+        let all = ["title", "down", "up", "pair", "ip"]
+        var new = PanelSetup(modules: [PanelSetup.Module(
+            id: "net", isOn: true, defaults: ["title", "down", "up", "ip"], all: all, replaces: ["pair": ["down", "up"]]
+        )])
+        new.placeElement("pair", in: "net")
+        #expect(new["net"]?.shown == ["title", "pair", "ip"])
+        // The rows can come back next to it, and moving the pair leaves them alone.
+        new.placeElement("up", in: "net")
+        #expect(new["net"]?.shown == ["title", "up", "pair", "ip"])
+        new.placeElement("pair", in: "net", at: 0)
+        #expect(new["net"]?.shown == ["pair", "title", "up", "ip"])
+        new.removeElement("pair", from: "net")
+        new.placeElement("down", in: "net")
+        new.placeElement("pair", in: "net", at: 4)
+        #expect(new["net"]?.shown == ["title", "ip", "pair"])
+    }
+
     @Test func removingTheLastElementTurnsTheModuleOff() {
         var new = setup("ab")
         for element in ["number", "bar", "graph"] { new.removeElement(element, from: "a") }
@@ -127,6 +145,33 @@ import Testing
         let setup = settings.setup(for: modules)
         #expect(setup["ram"]?.shown == ["graph", "number", "bar"])
         #expect(Array(setup.modules.map(\.id).prefix(3)) == ["ram", "cpu", "gpu"])
+    }
+}
+
+@Suite struct PairTests {
+    @Test func shortNumbersFitTheirSlots() {
+        #expect(Format.shortSpeed(41_000) == "41.0 KB/s")
+        #expect(Format.shortSpeed(2_142_000) == "2.14 MB/s")
+        #expect(Format.shortSpeed(2_142_000, unit: .bits) == "17.1 Mb/s")
+        #expect(Format.shortSpeed(nil) == "n/a")
+        #expect(Format.shortBytes(40_500_000_000) == "40.5 GB")
+        for power in stride(from: 0.0, to: 13, by: 0.01) {
+            let value = pow(10, power)
+            #expect(Format.shortBytes(value).count <= 7)
+            if power < 11.9 { #expect(Format.shortSpeed(value).count <= 9 && Format.shortSpeed(value / 8, unit: .bits).count <= 9) }
+        }
+        #expect(PairRow.Value(text: "n/a", name: "up", width: 9).padded.count == 9)
+    }
+
+    @MainActor
+    @Test func pairsStartHiddenAndNameRealElements() {
+        for module in ModuleRegistry.makeAll() {
+            let entry = PanelSetup.Module(module, isOn: true)
+            for (pair, rows) in entry.replaces {
+                #expect(!entry.shown.contains(pair))
+                #expect(rows.allSatisfy(entry.defaults.contains))
+            }
+        }
     }
 }
 
@@ -296,12 +341,17 @@ import Testing
 
         // Chips: a click adds, and so does a drag onto the panel, where it was dropped.
         let views = try #require(window.contentView).descendants(DragSurfaceView.self)
-        func chip(_ part: PanelPart) throws -> CGPoint {
+        func chip(_ part: PanelPart) async throws -> CGPoint {
             let view = try #require(views.first { !$0.surface.isPanel && $0.surface.part(.zero) == part })
+            view.scrollToVisible(view.bounds)
+            try await settle()
+            let visible = try #require(view.enclosingScrollView)
+            #expect(visible.bounds.intersects(view.convert(view.bounds, to: visible)))
             let frame = view.convert(view.bounds, to: window.contentView)
             return CGPoint(x: frame.midX, y: frame.midY)
         }
-        try await drag(from: chip(load), to: chip(load))
+        let loadChip = try await chip(load)
+        try await drag(from: loadChip, to: loadChip)
         #expect(customizer.isShown(load))
         let storage = PanelPart(module: "storage", element: "free")
         let top = try #require(customizer.frames[PanelPart(module: "ram")])
@@ -312,6 +362,26 @@ import Testing
         let before = customizer.setup
         try await drag(from: chip(PanelPart(module: "power")), to: CGPoint(x: window.frame.width - 10, y: 100))
         #expect(customizer.setup == before)
+    }
+
+    /// SYSBOX_SNAPSHOT_PAIRS saves the panel with every pair.
+    @Test func pairsKeepThePanelSize() async throws {
+        defer { panel.window.orderOut(nil) }
+        customizer.change { setup in
+            for module in setup.modules {
+                setup.setModule(module.id, on: !module.replaces.isEmpty)
+                for pair in module.replaces.keys.sorted() { setup.placeElement(pair, in: module.id) }
+            }
+        }
+        monitor.modules.lazy.compactMap { $0 as? NetworkModule }.first?.hidesAddress = true
+        let size = panel.window.frame.size
+        for _ in 0..<2 {
+            monitor.refresh()
+            try await Task.sleep(for: .milliseconds(300))
+        }
+        panel.update()
+        #expect(panel.window.frame.size == size)
+        try snapshot(panel.window, "SYSBOX_SNAPSHOT_PAIRS")
     }
 
     @Test func clocksAreReadOnlyWhileShown() async throws {

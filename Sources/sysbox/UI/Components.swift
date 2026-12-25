@@ -55,6 +55,64 @@ struct SpeedRow: View {
     }
 }
 
+/// Two values on one line, such as "41 KB/s up / 2.14 MB/s down". Every value fills
+/// a slot of `width` characters, so the line always has the same length and never moves.
+struct PairRow: View {
+    struct Value {
+        let text: String
+        let name: String
+        let width: Int
+
+        var padded: String { String(repeating: " ", count: max(width - text.count, 0)) + text }
+    }
+
+    var label: String?
+    let first: Value
+    let second: Value
+
+    var body: some View {
+        HStack(spacing: 0) {
+            if let label { Text(label).foregroundStyle(Theme.dimText) }
+            Spacer(minLength: 0)
+            Text("\(first.padded)\(dim(" \(first.name) / "))\(second.padded)\(dim(" \(second.name)"))")
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(0.5)
+        .frame(height: Theme.rowHeight)
+    }
+
+    private func dim(_ text: String) -> Text { Text(text).foregroundStyle(Theme.dimText) }
+}
+
+struct SpeedPairRow: View {
+    let first: (bytesPerSecond: Double?, name: String)
+    let second: (bytesPerSecond: Double?, name: String)
+    @Environment(\.display) private var display
+
+    var body: some View {
+        PairRow(first: value(first), second: value(second))
+    }
+
+    private func value(_ speed: (bytesPerSecond: Double?, name: String)) -> PairRow.Value {
+        PairRow.Value(text: Format.shortSpeed(speed.bytesPerSecond, unit: display.speed), name: speed.name, width: 9)
+    }
+}
+
+struct TemperaturePairRow: View {
+    let reading: TemperatureReader.Reading
+    @Environment(\.display) private var display
+
+    var body: some View {
+        PairRow(
+            first: .init(text: Format.temperature(reading.cpu, unit: display.temperature), name: "cpu", width: 5),
+            second: .init(
+                text: reading.isGPUAsleep ? "idle" : Format.temperature(reading.gpu, unit: display.temperature),
+                name: "gpu", width: 5
+            )
+        )
+    }
+}
+
 struct CoreGroupRow: View {
     let group: CoreGroup
 

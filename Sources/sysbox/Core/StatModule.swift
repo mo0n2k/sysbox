@@ -32,11 +32,14 @@ struct StatElement: Identifiable {
     let id: String
     /// Shown in the customize window.
     let title: String
+    /// The elements this one can stand in for. Such an element starts hidden.
+    let replaces: [String]
     let content: @MainActor () -> AnyView
 
-    init<Content: View>(_ id: String, title: String? = nil, @ViewBuilder content: @escaping @MainActor () -> Content) {
+    init<Content: View>(_ id: String, title: String? = nil, replaces: [String] = [], @ViewBuilder content: @escaping @MainActor () -> Content) {
         self.id = id
         self.title = title ?? id.replacing(/[A-Z]/) { " " + $0.output.lowercased() }
+        self.replaces = replaces
         self.content = { AnyView(content()) }
     }
 }

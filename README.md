@@ -29,6 +29,9 @@ _Coming soon._
   parts in, drag them around, and drag them out to remove them. Changes show on
   the desktop right away, and you can undo them. Also there: °C or °F, bytes or
   bits, refresh rate and graph length.
+- **Side by side:** values that belong together also fit on one line, such as
+  `41.0 KB/s up / 2.14 MB/s down`. Pick "up / down" and the like in the customize
+  window.
 - Drag the panel anywhere. It remembers its position and shows on all Spaces.
 - From the menu bar icon: lock it in place (clicks pass through), snap it to the
   nearest corner or edge center, float it on top, turn modules on or off, quit
