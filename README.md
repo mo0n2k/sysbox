@@ -20,7 +20,10 @@ _Coming soon._
 - Drag the panel anywhere. It remembers its position and shows on all Spaces.
 - From the menu bar icon: lock it in place (clicks pass through), snap it to the
   nearest corner or edge center, float it on top, turn modules on or off, quit
-- Light on the battery: it refreshes every 2 seconds and does nothing at all
+- Choose how often it refreshes: every 1, 2, 5 or 10 seconds. The graphs show the
+  last 60 readings, so 1 minute at 1 second and 10 minutes at 10 seconds. They
+  start over when you change this.
+- Light on the battery: it refreshes every 2 seconds by default and does nothing at all
   while windows cover the panel or the display sleeps
 - Follows the system's Reduce Transparency setting
 - Never needs an admin password. A stat that can't be read shows `n/a`.
@@ -56,7 +59,7 @@ The menu, the on/off setting and the refresh timer pick it up from there.
 CPU and RAM use, swap and load average come from public macOS functions. Apple
 has no public way to read these, so sysbox uses undocumented ones:
 
-- **Clock speeds** are averages over each 2-second refresh, counting only the
+- **Clock speeds** are averages over each refresh, counting only the
   time the cores or GPU were running. `idle` means nothing ran at all.
 - **GPU usage** is the share of the refresh in which the GPU was running, at any
   speed. A low percentage at a low clock speed is very little work.

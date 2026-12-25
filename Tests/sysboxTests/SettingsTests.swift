@@ -66,6 +66,13 @@ final class FakeModule: StatModule {
         #expect(settings.floatsOnTop)
     }
 
+    @Test(arguments: [0, -1, 3, 9999, "fast", 2.5] as [any Sendable])
+    func impossibleRefreshRatesFallBack(value: any Sendable) {
+        let settings = Settings(store: MemoryStore(["refresh.seconds": value, "panel.locked": true]))
+        #expect(settings.refreshSeconds == 2)
+        #expect(settings.isLocked)
+    }
+
     @Test func unknownKeysAreKept() {
         let store = MemoryStore(["theme.fromTheFuture": "blue", "module.later.enabled": false])
         let settings = Settings(store: store)
@@ -120,7 +127,21 @@ final class FakeModule: StatModule {
         defer { monitor.stop() }
         #expect(module.refreshes == 2)
         #expect(module.missed == 1)
-        #expect(Monitor.missedReadings(in: .seconds(61)) == 30)
+        #expect(Monitor.missedReadings(in: .seconds(61), interval: 2) == 30)
+    }
+
+    @Test func changingTheRefreshRateAppliesAtOnce() {
+        let store = MemoryStore()
+        let module = FakeModule()
+        let monitor = Monitor(modules: [module], settings: Settings(store: store))
+        #expect(monitor.interval == 2)
+        monitor.start()
+        defer { monitor.stop() }
+        monitor.setRefresh(seconds: 5)
+        #expect(monitor.interval == 5)
+        #expect(module.missed == .max)
+        #expect(module.refreshes == 2)
+        #expect(Monitor(modules: [], settings: Settings(store: store)).interval == 5)
     }
 
     @Test func turningAModuleOnStartsTheTimerAgain() {

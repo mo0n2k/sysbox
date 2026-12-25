@@ -24,6 +24,14 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         add("lock in place", #selector(toggleLock), on: settings.isLocked, to: menu)
         add("snap to edges", #selector(toggleSnap), on: settings.snapsToEdges, to: menu)
         add("float on top", #selector(toggleFloat), on: settings.floatsOnTop, to: menu)
+        let refresh = NSMenuItem(title: "refresh every", action: nil, keyEquivalent: "")
+        let choices = NSMenu()
+        for seconds in Settings.refreshChoices {
+            let title = seconds == 1 ? "1 second" : "\(seconds) seconds"
+            add(title, #selector(setRefresh), on: seconds == settings.refreshSeconds, to: choices).tag = seconds
+        }
+        refresh.submenu = choices
+        menu.addItem(refresh)
         menu.addItem(.separator())
         for (index, module) in monitor.modules.enumerated() {
             add(module.title, #selector(toggleModule), on: settings.isEnabled(module), to: menu).tag = index
@@ -53,6 +61,10 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     @objc private func toggleFloat() {
         settings.floatsOnTop.toggle()
         panel.update()
+    }
+
+    @objc private func setRefresh(_ sender: NSMenuItem) {
+        monitor.setRefresh(seconds: sender.tag)
     }
 
     @objc private func toggleModule(_ sender: NSMenuItem) {

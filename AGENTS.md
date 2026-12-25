@@ -26,7 +26,8 @@ Output goes to `.build`. Set `SYSBOX_BUILD_DIR` to put it somewhere else.
   each performance state), `FrequencyTable` (what speed each state is), `SMC` and
   `TemperatureKeys` (sensors)
 
-`Monitor` calls `refresh()` on every enabled module every 2 seconds. Each
+`Monitor` calls `refresh()` on every enabled module every 1, 2, 5 or 10
+seconds, so rates must use the real time between readings. Each
 module holds its latest values and is `@Observable`, so its view redraws.
 `AppDelegate` stops the monitor while the panel is fully covered, on another
 Space or the display sleeps. Nothing is read then, and graphs show a gap as long

@@ -28,6 +28,17 @@ final class Settings {
         set { store.set(newValue, forKey: "panel.floatOnTop") }
     }
 
+    static let refreshChoices = [1, 2, 5, 10]
+
+    /// Seconds between readings.
+    var refreshSeconds: Int {
+        get {
+            let saved = store.object(forKey: "refresh.seconds") as? Int
+            return saved.flatMap { Self.refreshChoices.contains($0) ? $0 : nil } ?? 2
+        }
+        set { store.set(newValue, forKey: "refresh.seconds") }
+    }
+
     var snapsToEdges: Bool {
         get { bool("panel.snapToEdges", default: false) }
         set { store.set(newValue, forKey: "panel.snapToEdges") }
