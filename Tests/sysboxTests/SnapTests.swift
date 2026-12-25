@@ -47,3 +47,15 @@ import Testing
         #expect(PanelPlacement.screen(for: across, screens: []) == nil)
     }
 }
+
+@MainActor
+@Test func onlyAWindowAroundTheWholePanelCoversIt() {
+    let panel = CGRect(x: 24, y: 226, width: 496, height: 823)
+    #expect(CoverCheck.isInsideAWindow(panel, windows: [CGRect(x: 0, y: 0, width: 1710, height: 1073)]))
+    #expect(!CoverCheck.isInsideAWindow(panel, windows: [CGRect(x: 0, y: 0, width: 1710, height: 1040)]))
+    #expect(!CoverCheck.isInsideAWindow(panel, windows: [
+        CGRect(x: 0, y: 0, width: 300, height: 1073), CGRect(x: 300, y: 0, width: 300, height: 1073),
+    ]))
+    #expect(!CoverCheck.isInsideAWindow(panel, windows: []))
+    #expect(panel.contains(CoverCheck.probeFrame(in: panel)))
+}

@@ -38,7 +38,8 @@ Speeds from growing counters go through `ByteRates`, and values that rarely chan
 or are slow to read through `SlowValue`.
 
 `AppDelegate` stops the monitor while the panel is fully covered, on another
-Space or the display sleeps. Nothing is read then, and graphs show a gap as long
+Space or the display sleeps. `CoverCheck` corrects macOS where it wrongly
+calls the covered panel visible. Nothing is read then, and graphs show a gap as long
 as the pause.
 
 GPU usage is active time from IOReport, not the `Device Utilization %` that
