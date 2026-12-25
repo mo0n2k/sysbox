@@ -97,6 +97,44 @@ import Testing
         }
     }
 
+    @Test(arguments: ThemeViewTests.themes.indices)
+    func calculatedPanelSizesMatchTheRealOnes(index: Int) {
+        let modules = ModuleRegistry.makeAll()
+        for hasTitle in [false, true] {
+            for isSeparate in [false, true] {
+                var theme = Self.themes[index]
+                (theme.border, theme.hasGap, theme.hasTitle) = (0.5, true, hasTitle)
+                var setup = PanelSetup(modules: modules.map { PanelSetup.Module($0, isOn: true) })
+                setup.theme = theme
+                setup.arrangement.isSeparate = isSeparate
+                let blocks = PanelBlock.all(in: setup, modules: modules)
+                #expect(blocks.contains { $0.elements.contains { $0.id == "title" } } == !(hasTitle && isSeparate))
+                let columns = [Array(blocks.prefix(6)), Array(blocks.dropFirst(6))]
+                let view = NSHostingView(rootView: PanelView(columns: columns, theme: theme, isSeparate: isSeparate))
+                #expect(view.fittingSize == PanelMetrics(theme: theme, isSeparate: isSeparate).size(of: columns))
+            }
+        }
+    }
+
+    @Test func theGapFitsItsTitleAndStaysOffTheCorners() {
+        for size in [9.0, 11, 18] {
+            for radius in [0.0, 8, 32] {
+                for width in [0.85, 1, 2] {
+                    let theme = Theme(cornerRadius: radius, border: 0.9, hasGap: true, hasTitle: true, textSize: size, width: width)
+                    let panel = theme.columnWidth + 2 * theme.padding
+                    let gap = theme.gap(for: "temperature", width: panel)
+                    let text = FontCache.width(of: "temperature", theme.typeface, size: size * 13 / 11, weight: .medium)
+                    #expect(gap.lowerBound >= radius)
+                    #expect(gap.upperBound <= panel - radius)
+                    #expect(gap.upperBound - gap.lowerBound == text + 12)
+                    if radius <= 12 { #expect(gap.lowerBound + 6 == theme.padding) }
+                }
+            }
+        }
+        #expect(!Theme(border: 0, hasGap: true, hasTitle: true).showsTitle)
+        #expect(!Theme(dictionary: ["border": 0.5]).showsGap)
+    }
+
     @Test func pairValuesFitTheirSlotsInEveryFont() {
         let bytes = stride(from: 0.0, to: 11.9, by: 0.05).map { pow(10, $0) }
         for typeface in Theme.Typeface.allCases {
@@ -129,10 +167,19 @@ import Testing
             return entry
         })
         let columns = [PanelBlock.all(in: setup, modules: modules)]
+        var separate = setup
+        separate.arrangement.isSeparate = true
+        separate.theme = NamedTheme.builtIn[6].theme
+        let blocks = [PanelBlock.all(in: separate, modules: modules)]
+        var large = separate.theme
+        (large.textSize, large.cornerRadius, large.background, large.width) = (15, 26, .seeThrough, 0.85)
         let sheet = VStack(spacing: 0) {
             ForEach(0..<3, id: \.self) { wallpaper in
-                HStack(spacing: 24) {
-                    ForEach(NamedTheme.builtIn) { PanelView(columns: columns, theme: $0.theme) }
+                HStack(alignment: .top, spacing: 24) {
+                    ForEach(NamedTheme.builtIn.suffix(3)) { PanelView(columns: columns, theme: $0.theme) }
+                    PanelView(columns: blocks, theme: separate.theme, isSeparate: true)
+                    PanelView(columns: columns, theme: large)
+                    ForEach(NamedTheme.builtIn.dropLast(3)) { PanelView(columns: columns, theme: $0.theme) }
                 }
                 .padding(24)
                 .background {
@@ -143,7 +190,7 @@ import Testing
                         VStack(spacing: 0) {
                             ForEach(0..<24, id: \.self) { row in
                                 HStack(spacing: 0) {
-                                    ForEach(0..<90, id: \.self) { column in
+                                    ForEach(0..<130, id: \.self) { column in
                                         Color(hue: Double((row * 7 + column * 13) % 20) / 20, saturation: 0.7, brightness: (row + column) % 2 == 0 ? 0.95 : 0.35)
                                     }
                                 }

@@ -92,13 +92,13 @@ final class DesktopPanel {
         if let saved = settings.panelTopLeft { place.origin = CGPoint(x: saved.x, y: saved.y - 100) }
         place.size = CGSize(width: theme.columnWidth, height: 100)
         let screen = PanelPlacement.screen(for: place, screens: screens)?.size ?? CGSize(width: 1e6, height: 1e6)
-        let margins = 2 * (PanelPlacement.margin + look.outerPadding)
+        let margins = 2 * PanelPlacement.margin
         return ColumnLayout.split(
             heights: blocks.map(look.height),
             spacing: look.blockSpacing,
-            limit: screen.height - margins,
+            limit: screen.height - margins - look.outerHeight,
             atLeast: setup.arrangement.columns,
-            atMost: max(1, Int((screen.width - margins + look.columnSpacing) / (look.columnWidth + look.columnSpacing)))
+            atMost: max(1, Int((screen.width - margins - look.outerWidth + look.columnSpacing) / (look.columnWidth + look.columnSpacing)))
         )
         .map { $0.map { blocks[$0] } }
     }
@@ -130,7 +130,7 @@ final class DesktopPanel {
             // Tests make the main window invisible, and this one must follow.
             panel.window.alphaValue = window.alphaValue
             separate[block.id] = panel
-            let size = panel.setContent(PanelView(columns: [[block]], display: setup.display, theme: setup.theme))
+            let size = panel.setContent(PanelView(columns: [[block]], display: setup.display, theme: setup.theme, isSeparate: true))
             return PanelPlacement.Panel(id: block.id, size: size, savedTopLeft: settings.topLeft(of: block.id))
         }
         let start = settings.panelTopLeft ?? screens.first.map {

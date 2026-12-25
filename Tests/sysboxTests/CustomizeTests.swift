@@ -414,6 +414,34 @@ import Testing
         #expect(settings.setup(for: monitor.modules) == customizer.setup)
     }
 
+    @Test func partsLandInTheRightPlaceBelowANameInTheBorder() throws {
+        defer {
+            customizer.change { $0.arrangement.isSeparate = false }
+            panel.window.orderOut(nil)
+        }
+        customizer.change {
+            $0.theme = NamedTheme.builtIn[6].theme
+            $0.arrangement.isSeparate = true
+        }
+        #expect(customizer.setup.namesAreInBorder)
+        let shown = try #require(customizer.setup["network"]?.shown)
+        #expect(shown.first == "title")
+        customizer.panelFrame = CGRect(x: 0, y: 0, width: 200, height: 400)
+        customizer.frames = [PanelPart(module: "network"): CGRect(x: 0, y: 0, width: 200, height: 400)]
+        // Where the name was before it moved to the border.
+        customizer.frames[PanelPart(module: "network", element: "title")] = CGRect(x: 0, y: 0, width: 200, height: 14)
+        for (index, element) in shown.dropFirst().enumerated() {
+            customizer.frames[PanelPart(module: "network", element: element)] = CGRect(x: 0, y: index * 20, width: 200, height: 14)
+        }
+        #expect(customizer.part(at: CGPoint(x: 50, y: 2))?.element == shown[1])
+        let last = PanelPart(module: "network", element: shown[shown.count - 1])
+        customizer.dragged(last, to: CGPoint(x: 50, y: 21), fromPanel: true)
+        customizer.dropped()
+        var expected = shown
+        expected.insert(expected.removeLast(), at: 2)
+        #expect(customizer.setup["network"]?.shown == expected)
+    }
+
     @Test func readyMadeLayoutsUseRealElementsAndKeepTheModules() {
         defer { panel.window.orderOut(nil) }
         for (module, elements) in LayoutPreset.compact {

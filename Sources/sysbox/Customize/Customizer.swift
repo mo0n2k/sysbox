@@ -202,7 +202,7 @@ final class Customizer {
             guard let frame = frames[whole], frame.insetBy(dx: 0, dy: -4).contains(CGPoint(x: frame.midX, y: point.y)),
                   (frame.minX - 18...frame.maxX + 4).contains(point.x) else { continue }
             if point.x < frame.minX - 2 { return whole }
-            let elements = module.shown.map { PanelPart(module: module.id, element: $0) }
+            let elements = visibleElements(of: module)
             return elements.min { distance(frames[$0], point.y) < distance(frames[$1], point.y) }
         }
         return nil
@@ -239,12 +239,23 @@ final class Customizer {
     private func slot(for part: PanelPart, at location: CGPoint) -> DropSlot? {
         guard panelFrame.insetBy(dx: -24, dy: -24).contains(location) else { return nil }
         let parts = if part.element != nil, let module = setup[part.module], module.isOn {
-            module.shown.map { PanelPart(module: module.id, element: $0) }
+            visibleElements(of: module)
         } else {
             setup.on.map { PanelPart(module: $0.id) }
         }
         // An empty panel takes anything, without a line.
         guard !parts.isEmpty else { return DropSlot(index: 0, line: .zero) }
-        return DropSlot.nearest(to: location, in: parts.compactMap { frames[$0] })
+        guard var slot = DropSlot.nearest(to: location, in: parts.compactMap { frames[$0] }) else { return nil }
+        // Counts the name too, which is in the list but not among the parts here.
+        if let element = parts.first?.element, let shown = setup[part.module]?.shown, shown.count > parts.count {
+            slot.index = slot.index < parts.count
+                ? shown.firstIndex(of: parts[slot.index].element ?? element) ?? shown.count
+                : shown.count
+        }
+        return slot
+    }
+
+    private func visibleElements(of module: PanelSetup.Module) -> [PanelPart] {
+        module.shown.filter { !(setup.namesAreInBorder && $0 == "title") }.map { PanelPart(module: module.id, element: $0) }
     }
 }

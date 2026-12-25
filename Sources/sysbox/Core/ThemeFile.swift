@@ -36,6 +36,14 @@ struct NamedTheme: Equatable, Identifiable {
             typeface: .rounded
         )),
         NamedTheme(name: "bare", theme: Theme(background: .none, border: 0, accentColor: ThemeColor(red: 1, green: 1, blue: 1))),
+        NamedTheme(name: "outline", theme: Theme(
+            background: .none, cornerRadius: 8, border: 0.9, hasGap: true, hasTitle: true,
+            accentColor: ThemeColor(red: 0.84, green: 0.92, blue: 1)
+        )),
+        NamedTheme(name: "blueprint", theme: Theme(
+            opacity: 0.92, backgroundColor: ThemeColor(red: 0.04, green: 0.17, blue: 0.4), cornerRadius: 3, border: 0.4,
+            accentColor: ThemeColor(red: 0.56, green: 0.82, blue: 1), textColor: ThemeColor(red: 0.87, green: 0.94, blue: 1)
+        )),
     ]
 }
 
@@ -44,7 +52,8 @@ extension Theme {
     var dictionary: [String: Any] {
         [
             "background": background.rawValue, "opacity": opacity, "backgroundColor": backgroundColor.hex,
-            "cornerRadius": cornerRadius, "border": border, "accentColor": accentColor.hex, "textColor": textColor.hex,
+            "cornerRadius": cornerRadius, "border": border,
+            "borderGap": hasGap, "borderTitle": hasTitle, "accentColor": accentColor.hex, "textColor": textColor.hex,
             "font": typeface.rawValue, "textSize": textSize, "spacing": spacing, "width": width,
         ]
     }
@@ -66,6 +75,8 @@ extension Theme {
         set(\.backgroundColor, text("backgroundColor").flatMap(ThemeColor.init(hex:)))
         set(\.cornerRadius, number("cornerRadius", Limits.cornerRadius))
         set(\.border, number("border", Limits.border))
+        set(\.hasGap, dictionary["borderGap"] as? Bool)
+        set(\.hasTitle, dictionary["borderTitle"] as? Bool)
         set(\.accentColor, text("accentColor").flatMap(ThemeColor.init(hex:)))
         set(\.textColor, text("textColor").flatMap(ThemeColor.init(hex:)))
         set(\.typeface, text("font").flatMap(Typeface.init))

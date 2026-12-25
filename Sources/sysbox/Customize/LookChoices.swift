@@ -20,6 +20,8 @@ struct LookChoices: View {
                     color("color", \.backgroundColor).disabled(theme.background == .none)
                     slider("corners", \.cornerRadius, Theme.Limits.cornerRadius)
                     slider("border", \.border, Theme.Limits.border)
+                    Toggle("gap in the border", isOn: value(\.hasGap)).disabled(theme.border == 0)
+                    Toggle("name in the gap", isOn: value(\.hasTitle)).disabled(!theme.showsGap)
                 }
                 section("text") {
                     Picker("font", selection: value(\.typeface)) {
@@ -130,7 +132,7 @@ private struct ThemeList: View {
             .background {
                 RoundedRectangle(cornerRadius: min(theme.cornerRadius, 14))
                     .fill(theme.backgroundColor.color.opacity(theme.background == .none ? 0 : theme.background == .frosted ? 0.7 : 1))
-                    .strokeBorder(isCurrent ? Theme.standard.accent : .white.opacity(0.15), lineWidth: isCurrent ? 2 : 1)
+                    .strokeBorder(isCurrent ? Theme.standard.accent : theme.textColor.color.opacity(max(theme.border, 0.15)), lineWidth: isCurrent ? 2 : 1)
             }
             .contentShape(Rectangle())
         }

@@ -30,7 +30,8 @@ _Coming soon._
   the desktop right away, and you can undo them. Also there: °C or °F, bytes or
   bits, refresh rate and graph length.
 - **Look:** the "look" tab has ready-made themes, solid, see-through, frosted or no
-  background, colors, fonts, text size, spacing and width. Save your own themes, or
+  background, a border that can be open like a terminal menu, colors, fonts, text
+  size, spacing and width. Save your own themes, or
   share them as small JSON files.
 - **Layout:** one panel with as many columns as you like, or a panel for each stat
   that you place on its own. Ready-made layouts: everything, compact, graphs and wide.

@@ -3,6 +3,8 @@ import SwiftUI
 
 struct PanelBackground: View {
     let theme: Theme
+    /// Shown in the border's gap, if the theme wants that.
+    var title: String?
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     var body: some View {
@@ -20,7 +22,58 @@ struct PanelBackground: View {
             default:
                 shape.fill(theme.backgroundColor.color)
             }
-            if theme.border > 0 { shape.strokeBorder(theme.borderColor) }
+            if theme.showsGap {
+                GeometryReader { geometry in
+                    let title = theme.showsTitle ? title : nil
+                    let gap = theme.gap(for: title, width: geometry.size.width)
+                    OpenBorder(cornerRadius: theme.cornerRadius, gap: gap)
+                        .fill(theme.borderColor)
+                        .modifier(Outline(color: theme.needsOutline ? theme.outline : nil))
+                    if let title {
+                        // Half of it is outside the background, so it always needs the outline.
+                        Text(title)
+                            .font(theme.headerFont)
+                            .foregroundStyle(theme.accent)
+                            .fixedSize()
+                            .modifier(Outline(color: theme.outline))
+                            .position(x: (gap.lowerBound + gap.upperBound) / 2, y: 0.5)
+                    }
+                }
+            } else if theme.border > 0 {
+                shape.strokeBorder(theme.borderColor)
+            }
+        }
+    }
+}
+
+/// A border of one point, open at the top between two places.
+private struct OpenBorder: Shape {
+    let cornerRadius: CGFloat
+    let gap: ClosedRange<CGFloat>
+
+    func path(in rect: CGRect) -> Path {
+        RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+            .inset(by: 0.5)
+            .path(in: rect)
+            .strokedPath(StrokeStyle(lineWidth: 1))
+            .subtracting(Path(CGRect(
+                x: rect.minX + gap.lowerBound, y: rect.minY - 1, width: gap.upperBound - gap.lowerBound, height: 3
+            )))
+    }
+}
+
+/// Keeps text and lines readable where the wallpaper shows through.
+struct Outline: ViewModifier {
+    let color: Color?
+
+    func body(content: Content) -> some View {
+        if let color {
+            content
+                .shadow(color: color, radius: 0.6)
+                .shadow(color: color.opacity(0.9), radius: 1.5)
+                .shadow(color: color.opacity(0.6), radius: 5)
+        } else {
+            content
         }
     }
 }

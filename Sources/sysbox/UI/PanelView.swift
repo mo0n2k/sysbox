@@ -15,9 +15,11 @@ struct PanelBlock: Identifiable {
         setup.on.compactMap { entry in
             guard let module = modules.first(where: { $0.id == entry.id }) else { return nil }
             let elements = module.elements
+            // A separate panel can have its name in the border instead.
+            let shown = setup.namesAreInBorder ? entry.shown.filter { $0 != "title" } : entry.shown
             return PanelBlock(
                 id: module.id, title: module.title,
-                elements: entry.shown.compactMap { id in elements.first { $0.id == id } }
+                elements: shown.compactMap { id in elements.first { $0.id == id } }
             )
         }
     }
@@ -29,19 +31,21 @@ struct PanelMetrics {
     let isSeparate: Bool
 
     private var innerPadding: CGFloat { isSeparate ? theme.padding : 0 }
-    var outerPadding: CGFloat { isSeparate ? 0 : theme.padding }
+    private var verticalPadding: CGFloat { theme.titleInset + theme.topPadding + theme.padding }
+    var outerWidth: CGFloat { isSeparate ? 0 : 2 * theme.padding }
+    var outerHeight: CGFloat { isSeparate ? 0 : verticalPadding }
     var columnWidth: CGFloat { theme.columnWidth + 2 * innerPadding }
     var columnSpacing: CGFloat { isSeparate ? PanelPlacement.gap : theme.columnSpacing }
     var blockSpacing: CGFloat { isSeparate ? PanelPlacement.gap : theme.moduleSpacing }
 
-    func height(_ block: PanelBlock) -> CGFloat { block.height(theme) + 2 * innerPadding }
+    func height(_ block: PanelBlock) -> CGFloat { block.height(theme) + (isSeparate ? verticalPadding : 0) }
 
     func size(of columns: [[PanelBlock]]) -> CGSize {
         let heights = columns.map { $0.reduce(0) { $0 + height($1) } + blockSpacing * CGFloat($0.count - 1) }
         let count = CGFloat(columns.count)
         return CGSize(
-            width: columnWidth * count + columnSpacing * max(count - 1, 0) + 2 * outerPadding,
-            height: (heights.max() ?? 0) + 2 * outerPadding
+            width: columnWidth * count + columnSpacing * max(count - 1, 0) + outerWidth,
+            height: (heights.max() ?? 0) + outerHeight
         )
     }
 }
@@ -50,7 +54,7 @@ struct PanelView: View {
     var columns: [[PanelBlock]] = []
     var display = DisplayOptions()
     var theme = Theme()
-    /// Draws each module as a panel of its own, for the customize window.
+    /// Draws each module as a panel of its own.
     var isSeparate = false
     /// Set in the customize window, where every part can be dragged.
     var customizer: Customizer?
@@ -62,7 +66,7 @@ struct PanelView: View {
                 VStack(alignment: .leading, spacing: metrics.blockSpacing) {
                     ForEach(columns[index]) { block in
                         if isSeparate {
-                            view(of: block).padding(theme.padding).background(PanelBackground(theme: theme))
+                            view(of: block).modifier(Framed(theme: theme, title: block.title))
                         } else {
                             view(of: block)
                         }
@@ -73,11 +77,10 @@ struct PanelView: View {
         }
         .font(theme.font)
         .foregroundStyle(theme.text)
-        .modifier(Outline(color: theme.needsOutline ? theme.outline : nil))
         .environment(\.display, display)
         .environment(\.theme, theme)
-        .padding(metrics.outerPadding)
-        .background { if !isSeparate { PanelBackground(theme: theme) } }
+        .environment(\.hidesNames, isSeparate && theme.showsTitle)
+        .modifier(Framed(theme: isSeparate ? nil : theme, title: "sysbox"))
         .fixedSize()
     }
 
@@ -91,16 +94,18 @@ struct PanelView: View {
     }
 }
 
-/// Keeps text readable where the wallpaper shows through.
-private struct Outline: ViewModifier {
-    let color: Color?
+private struct Framed: ViewModifier {
+    let theme: Theme?
+    let title: String
 
     func body(content: Content) -> some View {
-        if let color {
+        if let theme {
             content
-                .shadow(color: color, radius: 0.6)
-                .shadow(color: color.opacity(0.9), radius: 1.5)
-                .shadow(color: color.opacity(0.6), radius: 5)
+                .modifier(Outline(color: theme.needsOutline ? theme.outline : nil))
+                .padding([.horizontal, .bottom], theme.padding)
+                .padding(.top, theme.topPadding)
+                .background(PanelBackground(theme: theme, title: title))
+                .padding(.top, theme.titleInset)
         } else {
             content
         }

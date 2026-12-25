@@ -15,10 +15,11 @@ struct StatHeader: View {
     let label: String
     let value: String
     @Environment(\.theme) private var theme
+    @Environment(\.hidesNames) private var hidesNames
 
     var body: some View {
         HStack(spacing: 0) {
-            Text(label).foregroundStyle(theme.accent)
+            if !hidesNames { Text(label).foregroundStyle(theme.accent) }
             Spacer(minLength: 0)
             Text(value)
         }

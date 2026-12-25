@@ -28,6 +28,10 @@ struct Theme: Equatable {
     var cornerRadius = 10.0
     /// How strong the border is.
     var border = 0.08
+    /// Leaves the border open in one place at the top, like a box in a terminal menu.
+    var hasGap = false
+    /// Puts the panel's name in that gap.
+    var hasTitle = false
     var accentColor = ThemeColor(red: 0.62, green: 0.82, blue: 0.98)
     var textColor = ThemeColor(red: 1, green: 1, blue: 1)
     var typeface = Typeface.monospaced
@@ -53,6 +57,11 @@ struct Theme: Equatable {
     var columnWidth: CGFloat { (214 * width * scale).rounded() }
     var columnSpacing: CGFloat { (32 * spacing).rounded() }
     var padding: CGFloat { (18 * spacing).rounded() }
+    var showsGap: Bool { hasGap && border > 0 }
+    var showsTitle: Bool { showsGap && hasTitle }
+    /// Half of the title is above the border.
+    var titleInset: CGFloat { showsTitle ? (headerHeight / 2).rounded(.up) : 0 }
+    var topPadding: CGFloat { showsTitle ? max(padding, titleInset + 14) : padding }
     var moduleSpacing: CGFloat { (24 * spacing).rounded() }
     var rowSpacing: CGFloat { (8 * spacing).rounded() }
     var rowHeight: CGFloat { (14 * scale).rounded(.up) }
@@ -61,7 +70,18 @@ struct Theme: Equatable {
     var barHeight: CGFloat { max((3 * scale).rounded(), 2) }
 
     @MainActor var font: Font { Font(FontCache.font(typeface, size: textSize)) }
-    @MainActor var headerFont: Font { Font(FontCache.font(typeface, size: textSize * 13 / 11, weight: .medium)) }
+    private var headerSize: Double { textSize * 13 / 11 }
+    @MainActor var headerFont: Font { Font(FontCache.font(typeface, size: headerSize, weight: .medium)) }
+
+    /// Where the border is open, for a panel of this width. The title lines up with the
+    /// text below it, unless the corners are too round.
+    @MainActor
+    func gap(for title: String?, width: CGFloat) -> ClosedRange<CGFloat> {
+        let space = 6.0
+        let start = max(cornerRadius, padding - space)
+        let length = title.map { FontCache.width(of: $0, typeface, size: headerSize, weight: .medium) + 2 * space } ?? 40 * scale
+        return start...max(min(start + length, width - cornerRadius), start)
+    }
 
     // MARK: Readability
 
@@ -165,10 +185,10 @@ enum FontCache {
         return font
     }
 
-    static func width(of text: String, _ typeface: Theme.Typeface, size: Double) -> CGFloat {
-        let key = Key(typeface: typeface, size: size, weight: 0)
+    static func width(of text: String, _ typeface: Theme.Typeface, size: Double, weight: NSFont.Weight = .regular) -> CGFloat {
+        let key = Key(typeface: typeface, size: size, weight: weight.rawValue)
         if let known = widths[key]?[text] { return known }
-        let width = NSAttributedString(string: text, attributes: [.font: font(typeface, size: size)]).size().width.rounded(.up)
+        let width = NSAttributedString(string: text, attributes: [.font: font(typeface, size: size, weight: weight)]).size().width.rounded(.up)
         widths[key, default: [:]][text] = width
         return width
     }
@@ -178,7 +198,18 @@ private struct ThemeKey: EnvironmentKey {
     static let defaultValue = Theme()
 }
 
+private struct HidesNamesKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
 extension EnvironmentValues {
+    /// The module's name is in the border, so its header leaves it out.
+    var hidesNames: Bool {
+        get { self[HidesNamesKey.self] }
+        set { self[HidesNamesKey.self] = newValue }
+    }
+
+
     var theme: Theme {
         get { self[ThemeKey.self] }
         set { self[ThemeKey.self] = newValue }

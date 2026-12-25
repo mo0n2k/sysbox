@@ -42,6 +42,8 @@ struct PanelSetup: Equatable {
         var isSeparate = false
     }
 
+    var namesAreInBorder: Bool { arrangement.isSeparate && theme.showsTitle }
+
     /// Every module, in panel order. Modules that are off keep their place and parts.
     var modules: [Module]
     var display = DisplayOptions()
