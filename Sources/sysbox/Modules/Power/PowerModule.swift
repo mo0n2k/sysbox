@@ -7,8 +7,8 @@ final class PowerModule: StatModule {
     let title = "power"
     let enabledByDefault = false
 
-    private(set) var watts: Double?
-    private(set) var history = History()
+    var watts: Double?
+    var history = History()
 
     @ObservationIgnored private lazy var sensor = PowerSensor()
 

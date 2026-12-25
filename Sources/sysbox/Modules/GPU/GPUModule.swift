@@ -7,8 +7,8 @@ final class GPUModule: StatModule {
     let title = "gpu"
     let enabledByDefault = true
 
-    private(set) var reading: GPUReader.Reading?
-    private(set) var history = History()
+    var reading: GPUReader.Reading?
+    var history = History()
 
     @ObservationIgnored private lazy var reader = GPUReader()
     @ObservationIgnored private var isFirst = true

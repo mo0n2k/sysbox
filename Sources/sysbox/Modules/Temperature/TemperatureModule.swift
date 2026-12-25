@@ -7,7 +7,7 @@ final class TemperatureModule: StatModule {
     let title = "temperature"
     let enabledByDefault = true
 
-    private(set) var reading = TemperatureReader.Reading()
+    var reading = TemperatureReader.Reading()
 
     @ObservationIgnored private lazy var reader = TemperatureReader()
 

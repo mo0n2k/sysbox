@@ -7,10 +7,10 @@ final class NetworkModule: StatModule {
     let title = "network"
     let enabledByDefault = true
 
-    private(set) var speed: ByteRates.Speed?
-    private(set) var total: ByteRates.Counter?
-    private(set) var address: String?
-    private(set) var history = History()
+    var speed: ByteRates.Speed?
+    var total: ByteRates.Counter?
+    var address: String?
+    var history = History()
     /// For screenshots.
     var hidesAddress = false
 

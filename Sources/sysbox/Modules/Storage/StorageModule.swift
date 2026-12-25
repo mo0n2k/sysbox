@@ -7,8 +7,8 @@ final class StorageModule: StatModule {
     let title = "storage"
     let enabledByDefault = false
 
-    private(set) var space: StorageSpace?
-    private(set) var speed: ByteRates.Speed?
+    var space: StorageSpace?
+    var speed: ByteRates.Speed?
 
     @ObservationIgnored private lazy var reader = StorageReader()
     @ObservationIgnored private var rates = ByteRates()

@@ -7,11 +7,11 @@ final class RAMModule: StatModule {
     let title = "ram"
     let enabledByDefault = true
 
-    private(set) var used: UInt64?
-    private(set) var total: UInt64?
-    private(set) var swap: UInt64?
-    private(set) var pressure: MemoryPressure?
-    private(set) var history = History()
+    var used: UInt64?
+    var total: UInt64?
+    var swap: UInt64?
+    var pressure: MemoryPressure?
+    var history = History()
 
     @ObservationIgnored private let reader = RAMReader()
 

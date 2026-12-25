@@ -7,11 +7,11 @@ final class CPUModule: StatModule {
     let title = "cpu"
     let enabledByDefault = true
 
-    private(set) var usage: CPUUsage?
-    private(set) var groups: [CoreGroup]
-    private(set) var load: [Double]?
-    private(set) var clocks: CPUClockReader.Clocks?
-    private(set) var history = History()
+    var usage: CPUUsage?
+    var groups: [CoreGroup]
+    var load: [Double]?
+    var clocks: CPUClockReader.Clocks?
+    var history = History()
 
     @ObservationIgnored private let reader = CPUReader()
     @ObservationIgnored private lazy var clockReader = CPUClockReader()

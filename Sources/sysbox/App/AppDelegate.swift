@@ -20,7 +20,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         self.panel = panel
         let customizer = Customizer(monitor: monitor, settings: settings, panel: panel)
         self.customizer = customizer
-        menu = StatusMenu(settings: settings, customizer: customizer, panel: panel) { [weak self] in
+        menu = StatusMenu(settings: settings, customizer: customizer, panel: panel, updater: Updater()) { [weak self] in
             self?.openCustomizeWindow()
         }
         updateMonitor()

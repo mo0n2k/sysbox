@@ -7,8 +7,8 @@ final class SystemModule: StatModule {
     let title = "system"
     let enabledByDefault = false
 
-    private(set) var now: Date?
-    private(set) var uptime: Double?
+    var now: Date?
+    var uptime: Double?
 
     @ObservationIgnored private let reader = SystemReader()
 

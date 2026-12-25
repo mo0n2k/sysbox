@@ -7,7 +7,7 @@ final class BatteryModule: StatModule {
     let title = "battery"
     let enabledByDefault = true
 
-    private(set) var reading = BatteryReading()
+    var reading = BatteryReading()
 
     @ObservationIgnored private var reader = BatteryReader()
 

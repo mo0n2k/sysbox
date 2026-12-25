@@ -1,12 +1,19 @@
 # sysbox
 
 A macOS desktop system monitor. Swift 6 and SwiftUI in a borderless AppKit
-panel, built with SwiftPM. No third-party dependencies, no WidgetKit.
+panel, built with SwiftPM. Sparkle, for updates, is the only
+dependency; don't add others. No WidgetKit.
 
 ## Commands
 
 - `scripts/test.sh`: run the tests
 - `scripts/build-app.sh`: build and ad hoc sign `sysbox.app`
+- `SYSBOX_SCREENSHOTS=$PWD/docs scripts/test.sh --filter Screenshots`: make the README's
+  pictures again, with sample data
+- `scripts/release.sh`: build the zip, checksum and signed `appcast.xml` for a release
+- `scripts/test-update.py --build`: update a test copy of the app for real, and check that
+  tampered, wrongly signed, cut-off and older updates are refused
+- `scripts/make-icon.swift`: draws `Resources/AppIcon.icns`
 - `SYSBOX_SNAPSHOT=/path/panel.png scripts/test.sh --filter newReadings`: save the panel as an image
 - `SYSBOX_SNAPSHOT_CUSTOMIZE=/path/window.png scripts/test.sh --filter dragging`: save
   the customize window as an image
@@ -21,7 +28,7 @@ Output goes to `.build`. Set `SYSBOX_BUILD_DIR` to put it somewhere else.
 
 ## Architecture
 
-- `App/`: launch, the desktop window, its placement, the menu bar menu
+- `App/`: launch, the desktop window, its placement, the menu bar menu, `Updater`, `LoginItem`
 - `Core/`: `StatModule` (the shared interface) and `StatElement` (one part of a
   module, such as its number, bar, graph or a row), `ModuleRegistry` (the one list
   of modules), `Monitor` (timer), `Settings`, `Format`, `History`
@@ -59,6 +66,19 @@ on an M4.
 
 An element with `replaces` starts hidden and stands in for others, such as two
 values on one line (`PairRow`). Its text always has the same length.
+
+## Releasing
+
+1. Put the new version in `VERSION` and what changed in `CHANGELOG.md`.
+2. `scripts/test.sh`, `scripts/test-update.py --build`, then `scripts/release.sh`.
+3. Upload the zip, `.sha256` and `appcast.xml` from `dist` to a GitHub release tagged
+   `v<version>`. Installed copies read `appcast.xml` from the latest release,
+   so every release needs one.
+
+The private signing key is in the login keychain of the Mac that makes releases (Sparkle's
+`generate_keys --account sysbox`). `Resources/update-key.pub` is the public half. Never change
+it: installed copies accept only updates signed with the matching key. Never print,
+copy or commit the private key.
 
 ## Rules
 

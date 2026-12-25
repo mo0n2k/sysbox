@@ -1,81 +1,92 @@
+<div align="center">
+
+<img src="docs/icon.png" width="128" alt="">
+
 # sysbox
 
-A small live system monitor that sits on your Mac's desktop, above the
-wallpaper and behind your windows. Inspired by Conky.
+**A small, quiet system monitor that lives on your Mac's desktop.**
 
-> Early development. You can build and style your own panel. For what comes next, see
-> the [roadmap](ROADMAP.md). This is not related to the Sysbox container runtime.
+It sits above the wallpaper and behind your windows, and looks the way you want it to.
 
-## Screenshots
+![macOS 15+](https://img.shields.io/badge/macOS-15%2B-a5d3ff?style=flat-square&labelColor=0b0d12)
+![Apple silicon](https://img.shields.io/badge/Apple-silicon-a5d3ff?style=flat-square&labelColor=0b0d12)
+![Swift 6](https://img.shields.io/badge/Swift-6-a5d3ff?style=flat-square&labelColor=0b0d12)
+[![MIT license](https://img.shields.io/badge/license-MIT-a5d3ff?style=flat-square&labelColor=0b0d12)](LICENSE)
 
-_Coming soon._
+[Install](#install) · [Features](#features) · [Updates](#updates) · [Privacy](#privacy) · [Build it yourself](#build-it-yourself)
 
-## What works now
+</div>
 
-- **CPU:** total, each performance and efficiency core, clock speeds, load
-  average, history
-- **GPU:** usage, clock speed, history
-- **RAM:** used, total, memory pressure, swap, history
-- **Temperature:** CPU, GPU and battery
-- **Battery:** percent, state, time left, health, cycles
-- **Network:** download and upload speed, totals, local IP address
-- **Storage:** used, free, read and write speed
-- **Power:** what the whole Mac is using, in watts
-- **System:** date, time, uptime, macOS version, chip
-- **Top processes:** your own processes using the most CPU and RAM
-- Storage, power, system and top processes start turned off; turn them on in
-  the menu. The panel uses more columns when it gets too tall for the screen.
-- **Customize:** choose "customize…" in the menu to build your own panel. Drag
-  parts in, drag them around, and drag them out to remove them. Changes show on
-  the desktop right away, and you can undo them. Also there: °C or °F, bytes or
-  bits, refresh rate and graph length.
-- **Look:** the "look" tab has ready-made themes, solid, see-through, frosted or no
-  background, sharp or rounded corners, an outline that can be open like a terminal menu, colors, fonts, text
-  size, spacing and width. Save your own themes, or
-  share them as small JSON files.
-- **Layout:** one panel with as many columns as you like, or a panel for each stat
-  that you place on its own. Ready-made layouts: everything, compact, graphs and wide.
-- **Side by side:** values that belong together also fit on one line, such as
-  `41.0 KB/s up / 2.14 MB/s down`. Pick "up / down" and the like in the customize
-  window.
-- Drag the panel anywhere. It remembers its position and shows on all Spaces.
-- From the menu bar icon: lock it in place (clicks pass through), snap it to the
-  nearest corner or edge center, float it on top, turn modules on or off, quit
-- Choose how often it refreshes: every 1, 2, 5 or 10 seconds. The graphs show the
-  last 60 readings, so 1 minute at 1 second and 10 minutes at 10 seconds. They
-  start over when you change this.
-- Light on the battery: it refreshes every 2 seconds by default and does nothing at all
-  while windows cover the panel or the display sleeps
-- Follows the system's Reduce Transparency setting
-- Never needs an admin password. A stat that can't be read shows `n/a`.
+![Three sysbox panels with different looks on a desktop](docs/hero.jpg)
 
-## Requirements
+## Features
 
-macOS 15 or later on Apple silicon.
+- **Ten kinds of stats:** CPU, GPU, memory, temperature, battery, network, storage,
+  power, system and top processes, with small history graphs
+- **Build your own panel:** drag parts in, around and out, with undo
+- **Make it look like yours:** eight themes, or your own colors, fonts, sizes, outline and background
+- **One panel or many:** up to four columns, or a panel for each stat
+- **Stays out of the way:** no Dock icon, shows on all Spaces, can be locked so
+  that clicks pass through, snaps to edges, or floats on top
+- **Light:** stops reading and drawing while windows cover it or the display is off
+- **Honest:** a value that can't be read shows `n/a`, never a guess. No admin password needed.
 
-## Build
+### Themes
 
-You need Apple's Command Line Tools (`xcode-select --install`), not the full Xcode.
+sysbox, outline, blueprint, paper, terminal, ember and bare, and one made with
+the outline settings. The eighth, glass, blurs what is behind it. Save your own, or share them
+as small JSON files.
 
-```bash
-git clone https://github.com/mo0n2k/sysbox.git
-cd sysbox
-scripts/build-app.sh
-open .build/sysbox.app
-```
+![Eight looks side by side](docs/themes.jpg)
 
-Run the tests with `scripts/test.sh`.
+### Layouts
 
-## Add a module
+![A wide bar, a separate panel for each stat, and a compact panel](docs/layouts.jpg)
 
-1. Make a folder in `Sources/sysbox/Modules/` with a reader (collects data) and a
-   module class that implements `StatModule` and lists the parts it shows.
-2. Add the module to the list in `Sources/sysbox/Core/ModuleRegistry.swift`.
+### Customize
 
-The menu, the on/off setting and the refresh timer pick it up from there.
-[AGENTS.md](AGENTS.md) has the details; `Modules/RAM` is a good example to copy.
+Choose "customize…" in the menu bar icon's menu. Changes show on the desktop right away.
 
-## How it reads your Mac
+<img src="docs/customize.jpg" width="700" alt="The customize window with the look settings and a live preview">
+
+<sub>The pictures show the app's real interface with sample readings, on a made-up wallpaper.</sub>
+
+## Install
+
+You need macOS 15 or later and a Mac with Apple silicon.
+
+1. Download `sysbox-….zip` from the [latest release](https://github.com/mo0n2k/sysbox/releases/latest)
+   and open it to unpack the app. _The first release is coming soon._
+2. Move **sysbox** to your Applications folder.
+3. Open it. macOS says it can't check the app, because sysbox isn't notarized: that needs a
+   paid Apple developer account. Click **Done**.
+4. Open **System Settings › Privacy & Security**, scroll down to the message about
+   sysbox and click **Open Anyway**. Confirm with your password or Touch ID.
+
+You do this once. sysbox then shows up on the desktop and in the menu bar. To
+start it with your Mac, choose "launch at login" in its menu.
+
+To check the download, compare `shasum -a 256 sysbox-….zip` with the `.sha256` file next to it.
+
+## Updates
+
+sysbox looks for a new version about once a day. When there is one, its menu shows it, with what
+is new, and installs it when you say so. Your settings stay. You can also choose
+"updates › check for updates…", or turn the daily check off there.
+
+Every update must be signed with sysbox's own key, or it isn't installed.
+
+## Privacy
+
+Everything sysbox reads stays on your Mac. There are no accounts, no analytics and no ads.
+The only thing it connects to is GitHub, for updates: that request holds the
+app's version and, like any download, comes from your IP address. Turn
+off the daily check and it connects only when you ask.
+
+It reads usage counters, sensors, battery data, your built-in drive's free space, your
+local IP address, and the names of your own running processes if you turn on "top processes".
+
+## How accurate it is
 
 CPU and RAM use, swap and load average come from public macOS functions. Apple
 has no public way to read these, so sysbox uses undocumented ones:
@@ -105,11 +116,37 @@ Some other numbers need a word too:
 Developed and checked on an M4. Other Apple silicon chips may show `n/a` for
 clock speeds or temperatures.
 
+## Build it yourself
+
+You need Apple's Command Line Tools (`xcode-select --install`), not the full Xcode.
+
+```bash
+git clone https://github.com/mo0n2k/sysbox.git
+cd sysbox
+scripts/build-app.sh
+open .build/sysbox.app
+```
+
+Run the tests with `scripts/test.sh`.
+
+### Add a module
+
+1. Make a folder in `Sources/sysbox/Modules/` with a reader (collects data) and a
+   module class that implements `StatModule` and lists the parts it shows.
+2. Add the module to the list in `Sources/sysbox/Core/ModuleRegistry.swift`.
+
+The menu, the customize window and the refresh timer pick it up from there.
+[AGENTS.md](AGENTS.md) has the details; `Modules/RAM` is a good example to copy.
+What comes next is in the [roadmap](ROADMAP.md).
+
 ## Credits
 
-[macmon](https://github.com/vladkens/macmon) and
-[Stats](https://github.com/exelban/stats) worked out how to read clock speeds
-and sensors on Apple silicon. Their licenses are in [THIRD_PARTY.md](THIRD_PARTY.md).
+- [macmon](https://github.com/vladkens/macmon) and [Stats](https://github.com/exelban/stats)
+  worked out how to read clock speeds and sensors on Apple silicon
+- [Sparkle](https://sparkle-project.org) does the updates
+- [Conky](https://github.com/brndnmtthws/conky) is where the idea comes from
+
+Licenses are in [THIRD_PARTY.md](THIRD_PARTY.md). sysbox is not related to the Sysbox container runtime.
 
 ## License
 

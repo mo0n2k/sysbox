@@ -16,9 +16,9 @@ final class ProcessesModule: StatModule {
     let title = "top processes"
     let enabledByDefault = false
 
-    private(set) var byCPU: [Row] = []
-    private(set) var byMemory: [Row] = []
-    private(set) var seconds: Double?
+    var byCPU: [Row] = []
+    var byMemory: [Row] = []
+    var seconds: Double?
 
     @ObservationIgnored private let reader = ProcessReader()
     @ObservationIgnored private var last: (samples: [ProcessSample], time: ContinuousClock.Instant)?
