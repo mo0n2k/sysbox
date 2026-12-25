@@ -97,6 +97,11 @@ copy or commit the private key.
 - A theme is only data: its special parts (bar and graph style, torn edge, glow, dots) are settings
   in `Theme` that work with any theme, so never check for a theme's name. New ones are off by default
   and keep the file version, so that older copies of sysbox can still read the file.
+- Motion: `Theme.activeMotion` says what moves, from the look or the theme's choice, and the `isAnimated` switch
+  whether anything may. Loops are Core Animation (`Loop`) with a low frame rate, never a timer or SwiftUI
+  animation, and start only when `motion` in the environment says so. `MotionPermit` and `CoverCheck` stop them.
+  Every frame makes WindowServer draw the panel again, so measure WindowServer and the GPU too, on a visible panel.
+  Motion never changes sizes, never shows a number that wasn't measured, and never flashes.
 - Glow and shadows go only on things that don't change, such as headings and the outline.
 - A panel's window is exactly as large as its visible box, so placement, snapping and `CoverCheck`
   need no corrections. What glow and shadow draw outside it goes in `PanelHalo`, a child window

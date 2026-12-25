@@ -236,7 +236,8 @@ import Testing
         for _ in 0..<60 where !isThere() { try await Task.sleep(for: .milliseconds(50)) }
     }
 
-    @Test func snappingFollowsTheSettingAndTheLock() async throws {
+    /// macOS doesn't move windows step by step while the display sleeps.
+    @Test(.enabled(if: CGDisplayIsAsleep(CGMainDisplayID()) == 0)) func snappingFollowsTheSettingAndTheLock() async throws {
         let off = ["gpu", "temperature", "battery", "network"].map { ("module.\($0).enabled", false) }
         let store = MemoryStore(Dictionary(uniqueKeysWithValues: off))
         let (panel, monitor, settings) = makePanel(store)

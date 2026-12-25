@@ -9,7 +9,7 @@ struct Aurora: NSViewRepresentable {
     let isMoving: Bool
 
     /// The strongest that the light gets, so that text stays readable on it.
-    nonisolated static let strength = 0.33
+    nonisolated static let strength = 0.42
 
     func makeNSView(context: Context) -> AuroraView { AuroraView() }
 

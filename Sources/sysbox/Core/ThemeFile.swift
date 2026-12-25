@@ -69,9 +69,9 @@ struct NamedTheme: Equatable, Identifiable {
         )),
         NamedTheme(name: "aurora", theme: Theme(
             background: .solid, opacity: 1, backgroundColor: ThemeColor(red: 0.015, green: 0.035, blue: 0.085), cornerRadius: 16, border: 0.22,
-            outlineColor: ThemeColor(red: 0.6, green: 0.95, blue: 0.85), accentColor: ThemeColor(red: 0.5, green: 1, blue: 0.78),
+            outlineColor: ThemeColor(red: 0.6, green: 0.95, blue: 0.85), accentColor: ThemeColor(red: 0.3, green: 1, blue: 0.68),
             textColor: ThemeColor(red: 0.95, green: 0.98, blue: 1), typeface: .rounded,
-            barColor: ThemeColor(red: 0.74, green: 0.62, blue: 1), backdrop: .aurora
+            barColor: ThemeColor(red: 0.68, green: 0.46, blue: 1), backdrop: .aurora
         )),
     ]
 }
