@@ -18,6 +18,16 @@ import Testing
         #expect(theme.theme.isReadable)
     }
 
+    @Test func everyOutlineSettingSurvivesAFile() throws {
+        let theme = Theme(
+            cornerRadius: 0, hasGap: true, hasTitle: true, gapPlace: .right, gapSize: 2.5, borderWidth: 3, isDashed: true
+        )
+        #expect(try ThemeFile.read(ThemeFile.data(for: NamedTheme(name: "x", theme: theme))).theme == theme)
+        // A theme from before these settings.
+        let old = Theme(dictionary: ["border": 0.9, "borderGap": true, "borderGapPlace": "below", "borderWidth": 99.0])
+        #expect(old == Theme(border: 0.9, hasGap: true, borderWidth: 4))
+    }
+
     @Test func filesHoldOnlyTheLook() throws {
         let data = try ThemeFile.data(for: NamedTheme(name: "mine", theme: Theme()))
         let keys = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any]).keys
@@ -126,13 +136,31 @@ import Testing
                     let text = FontCache.width(of: "temperature", theme.typeface, size: size * 13 / 11, weight: .medium)
                     #expect(gap.lowerBound >= radius)
                     #expect(gap.upperBound <= panel - radius)
-                    #expect(gap.upperBound - gap.lowerBound == text + 12)
+                    #expect(abs(gap.upperBound - gap.lowerBound - min(text + 12, panel - 2 * max(radius, theme.padding - 6))) < 0.001)
                     if radius <= 12 { #expect(gap.lowerBound + 6 == theme.padding) }
                 }
             }
         }
         #expect(!Theme(border: 0, hasGap: true, hasTitle: true).showsTitle)
         #expect(!Theme(dictionary: ["border": 0.5]).showsGap)
+    }
+
+    @Test func theGapGoesWhereItIsPut() {
+        var theme = Theme(cornerRadius: 0, border: 1, hasGap: true)
+        for size in [0.5, 1, 4] {
+            theme.gapSize = size
+            theme.gapPlace = .left
+            let left = theme.gap(for: nil, width: 250)
+            theme.gapPlace = .right
+            let right = theme.gap(for: nil, width: 250)
+            theme.gapPlace = .center
+            let center = theme.gap(for: nil, width: 250)
+            #expect(abs(left.upperBound - left.lowerBound - 40 * size) < 0.001)
+            #expect(abs(left.lowerBound + right.upperBound - 250) < 0.001)
+            #expect(abs(center.lowerBound + center.upperBound - 250) < 0.001)
+        }
+        // Never wider than the panel.
+        #expect(theme.gap(for: String(repeating: "long", count: 30), width: 250) == 12...238)
     }
 
     @Test func pairValuesFitTheirSlotsInEveryFont() {
@@ -172,6 +200,10 @@ import Testing
         separate.theme = NamedTheme.builtIn[6].theme
         let blocks = [PanelBlock.all(in: separate, modules: modules)]
         var large = separate.theme
+        var sharp = NamedTheme.builtIn[6].theme
+        (sharp.cornerRadius, sharp.borderWidth, sharp.gapPlace) = (0, 2, .center)
+        var dashed = NamedTheme.builtIn[7].theme
+        (dashed.border, dashed.hasGap, dashed.hasTitle, dashed.isDashed, dashed.gapPlace, dashed.gapSize) = (0.9, true, false, true, .right, 2)
         (large.textSize, large.cornerRadius, large.background, large.width) = (15, 26, .seeThrough, 0.85)
         let sheet = VStack(spacing: 0) {
             ForEach(0..<3, id: \.self) { wallpaper in
@@ -179,7 +211,9 @@ import Testing
                     ForEach(NamedTheme.builtIn.suffix(3)) { PanelView(columns: columns, theme: $0.theme) }
                     PanelView(columns: blocks, theme: separate.theme, isSeparate: true)
                     PanelView(columns: columns, theme: large)
-                    ForEach(NamedTheme.builtIn.dropLast(3)) { PanelView(columns: columns, theme: $0.theme) }
+                    PanelView(columns: columns, theme: sharp)
+                    PanelView(columns: columns, theme: dashed)
+                    ForEach(NamedTheme.builtIn.prefix(3)) { PanelView(columns: columns, theme: $0.theme) }
                 }
                 .padding(24)
                 .background {

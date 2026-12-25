@@ -560,7 +560,7 @@ import Testing
     @Test(.enabled(if: ProcessInfo.processInfo.environment["SYSBOX_SNAPSHOT_LOOK"] != nil))
     func renderLookTab() async throws {
         customizer.section = .look
-        customizer.change { $0.theme = NamedTheme.builtIn[4].theme }
+        customizer.change { $0.theme = NamedTheme.builtIn[6].theme }
         monitor.modules.lazy.compactMap { $0 as? NetworkModule }.first?.hidesAddress = true
         let window = CustomizeWindow(customizer: customizer)
         window.alphaValue = 0

@@ -26,7 +26,7 @@ struct PanelBackground: View {
                 GeometryReader { geometry in
                     let title = theme.showsTitle ? title : nil
                     let gap = theme.gap(for: title, width: geometry.size.width)
-                    OpenBorder(cornerRadius: theme.cornerRadius, gap: gap)
+                    OpenBorder(cornerRadius: theme.cornerRadius, style: theme.borderStyle, gap: gap)
                         .fill(theme.borderColor)
                         .modifier(Outline(color: theme.needsOutline ? theme.outline : nil))
                     if let title {
@@ -36,28 +36,31 @@ struct PanelBackground: View {
                             .foregroundStyle(theme.accent)
                             .fixedSize()
                             .modifier(Outline(color: theme.outline))
-                            .position(x: (gap.lowerBound + gap.upperBound) / 2, y: 0.5)
+                            .position(x: (gap.lowerBound + gap.upperBound) / 2, y: theme.borderWidth / 2)
                     }
                 }
             } else if theme.border > 0 {
-                shape.strokeBorder(theme.borderColor)
+                shape.strokeBorder(theme.borderColor, style: theme.borderStyle)
+                    .modifier(Outline(color: theme.needsOutline ? theme.outline : nil))
             }
         }
     }
 }
 
-/// A border of one point, open at the top between two places.
+/// A border that is open at the top between two places.
 private struct OpenBorder: Shape {
     let cornerRadius: CGFloat
+    let style: StrokeStyle
     let gap: ClosedRange<CGFloat>
 
     func path(in rect: CGRect) -> Path {
         RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-            .inset(by: 0.5)
+            .inset(by: style.lineWidth / 2)
             .path(in: rect)
-            .strokedPath(StrokeStyle(lineWidth: 1))
+            .strokedPath(style)
             .subtracting(Path(CGRect(
-                x: rect.minX + gap.lowerBound, y: rect.minY - 1, width: gap.upperBound - gap.lowerBound, height: 3
+                x: rect.minX + gap.lowerBound, y: rect.minY - 1, width: gap.upperBound - gap.lowerBound,
+                height: style.lineWidth + 2
             )))
     }
 }

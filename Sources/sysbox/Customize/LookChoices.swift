@@ -18,10 +18,24 @@ struct LookChoices: View {
                     slider("strength", \.opacity, Theme.Limits.opacity)
                         .disabled(theme.background == .solid || theme.background == .none)
                     color("color", \.backgroundColor).disabled(theme.background == .none)
-                    slider("corners", \.cornerRadius, Theme.Limits.cornerRadius)
-                    slider("border", \.border, Theme.Limits.border)
-                    Toggle("gap in the border", isOn: value(\.hasGap)).disabled(theme.border == 0)
-                    Toggle("name in the gap", isOn: value(\.hasTitle)).disabled(!theme.showsGap)
+                }
+                section("outline") {
+                    choice("corners", Binding { theme.cornerRadius == 0 ? "sharp" : "rounded" } set: { new in
+                        guard (new == "sharp") != (theme.cornerRadius == 0) else { return }
+                        customizer.change { $0.theme.cornerRadius = new == "sharp" ? 0 : Theme.standard.cornerRadius }
+                    }, ["sharp", "rounded"]) { $0 }
+                    if theme.cornerRadius > 0 { slider("roundness", \.cornerRadius, 1...Theme.Limits.cornerRadius.upperBound) }
+                    slider("strength", \.border, Theme.Limits.border, undoName: "border")
+                    if theme.border > 0 {
+                        slider("thickness", \.borderWidth, Theme.Limits.borderWidth)
+                        choice("line", value(\.isDashed), [false, true]) { $0 ? "dashed" : "solid" }
+                        Toggle("gap at the top", isOn: value(\.hasGap))
+                    }
+                    if theme.showsGap {
+                        choice("place", value(\.gapPlace), Theme.GapPlace.allCases) { $0.rawValue }
+                        slider("gap size", \.gapSize, Theme.Limits.gapSize)
+                        Toggle("name in the gap", isOn: value(\.hasTitle))
+                    }
                 }
                 section("text") {
                     Picker("font", selection: value(\.typeface)) {
@@ -66,10 +80,21 @@ struct LookChoices: View {
         }
     }
 
-    private func slider(_ title: String, _ path: WritableKeyPath<Theme, Double>, _ range: ClosedRange<Double>) -> some View {
+    private func slider(_ title: String, _ path: WritableKeyPath<Theme, Double>, _ range: ClosedRange<Double>, undoName: String? = nil) -> some View {
         HStack {
             Text(title).foregroundStyle(.secondary).frame(width: 84, alignment: .leading)
-            Slider(value: smoothValue(title, path), in: range).controlSize(.small).accessibilityLabel(title)
+            Slider(value: smoothValue(undoName ?? title, path), in: range).controlSize(.small).accessibilityLabel(title)
+        }
+    }
+
+    private func choice<Value: Hashable>(_ title: String, _ value: Binding<Value>, _ values: [Value], name: @escaping (Value) -> String) -> some View {
+        HStack {
+            Text(title).foregroundStyle(.secondary).frame(width: 84, alignment: .leading)
+            Picker(title, selection: value) {
+                ForEach(values, id: \.self) { Text(name($0)) }
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
         }
     }
 

@@ -11,11 +11,17 @@ struct Theme: Equatable {
         case monospaced, standard, rounded, serif
     }
 
+    enum GapPlace: String, CaseIterable {
+        case left, center, right
+    }
+
     /// Allowed values, for the sliders and for files from elsewhere.
     enum Limits {
         static let opacity = 0.1...1.0
         static let cornerRadius = 0.0...32.0
         static let border = 0.0...1.0
+        static let borderWidth = 0.5...4.0
+        static let gapSize = 0.5...4.0
         static let textSize = 9.0...18.0
         static let spacing = 0.5...1.6
         static let width = 0.85...2.0
@@ -32,6 +38,11 @@ struct Theme: Equatable {
     var hasGap = false
     /// Puts the panel's name in that gap.
     var hasTitle = false
+    var gapPlace = GapPlace.left
+    /// Relative to the default size. Around a name, this is the space next to it.
+    var gapSize = 1.0
+    var borderWidth = 1.0
+    var isDashed = false
     var accentColor = ThemeColor(red: 0.62, green: 0.82, blue: 0.98)
     var textColor = ThemeColor(red: 1, green: 1, blue: 1)
     var typeface = Typeface.monospaced
@@ -42,6 +53,10 @@ struct Theme: Equatable {
     var width = 1.0
 
     static let standard = Theme()
+
+    var borderStyle: StrokeStyle {
+        StrokeStyle(lineWidth: borderWidth, dash: isDashed ? [3 + 2 * borderWidth, 2 + 2 * borderWidth] : [])
+    }
 
     // MARK: Colors
 
@@ -78,9 +93,17 @@ struct Theme: Equatable {
     @MainActor
     func gap(for title: String?, width: CGFloat) -> ClosedRange<CGFloat> {
         let space = 6.0
-        let start = max(cornerRadius, padding - space)
-        let length = title.map { FontCache.width(of: $0, typeface, size: headerSize, weight: .medium) + 2 * space } ?? 40 * scale
-        return start...max(min(start + length, width - cornerRadius), start)
+        let edge = max(cornerRadius, padding - space)
+        let length = title.map { FontCache.width(of: $0, typeface, size: headerSize, weight: .medium) + 2 * space * gapSize }
+            ?? 40 * scale * gapSize
+        let room = max(width - 2 * edge, 0)
+        let gap = min(length, room)
+        let start = switch gapPlace {
+        case .left: edge
+        case .center: (width - gap) / 2
+        case .right: width - edge - gap
+        }
+        return start...start + gap
     }
 
     // MARK: Readability

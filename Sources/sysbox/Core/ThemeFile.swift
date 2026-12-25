@@ -53,7 +53,8 @@ extension Theme {
         [
             "background": background.rawValue, "opacity": opacity, "backgroundColor": backgroundColor.hex,
             "cornerRadius": cornerRadius, "border": border,
-            "borderGap": hasGap, "borderTitle": hasTitle, "accentColor": accentColor.hex, "textColor": textColor.hex,
+            "borderGap": hasGap, "borderTitle": hasTitle,
+            "borderGapPlace": gapPlace.rawValue, "borderGapSize": gapSize, "borderWidth": borderWidth, "borderDashed": isDashed, "accentColor": accentColor.hex, "textColor": textColor.hex,
             "font": typeface.rawValue, "textSize": textSize, "spacing": spacing, "width": width,
         ]
     }
@@ -77,6 +78,10 @@ extension Theme {
         set(\.border, number("border", Limits.border))
         set(\.hasGap, dictionary["borderGap"] as? Bool)
         set(\.hasTitle, dictionary["borderTitle"] as? Bool)
+        set(\.gapPlace, text("borderGapPlace").flatMap(GapPlace.init))
+        set(\.gapSize, number("borderGapSize", Limits.gapSize))
+        set(\.borderWidth, number("borderWidth", Limits.borderWidth))
+        set(\.isDashed, dictionary["borderDashed"] as? Bool)
         set(\.accentColor, text("accentColor").flatMap(ThemeColor.init(hex:)))
         set(\.textColor, text("textColor").flatMap(ThemeColor.init(hex:)))
         set(\.typeface, text("font").flatMap(Typeface.init))
