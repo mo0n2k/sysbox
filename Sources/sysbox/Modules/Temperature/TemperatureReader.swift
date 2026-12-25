@@ -11,6 +11,8 @@ final class TemperatureReader {
     }
 
     private let smc = SMC()
+    /// The battery reports only about once a minute, and is slower to read.
+    private var battery = SlowValue<Int?>(lifetime: .seconds(20))
     private let keys = Sysctl.string("machdep.cpu.brand_string").flatMap(TemperatureKeys.init)
 
     func read() -> Reading {
@@ -19,7 +21,7 @@ final class TemperatureReader {
             cpu: Self.average((keys?.cpu ?? []).map { smc?.float($0) }),
             gpu: Self.average(gpu),
             isGPUAsleep: Self.areAsleep(gpu),
-            battery: Self.batteryCelsius(BatteryRegistry.integer("Temperature"))
+            battery: Self.batteryCelsius(battery.get { BatteryRegistry.integer("Temperature") })
         )
     }
 

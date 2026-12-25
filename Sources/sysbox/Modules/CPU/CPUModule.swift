@@ -18,6 +18,8 @@ final class CPUModule: StatModule {
     @ObservationIgnored private let kinds: [Int: CoreKind]
     @ObservationIgnored private let noCores: [Double?]
     @ObservationIgnored private var lastTicks: [CoreTicks]?
+    /// Clock speeds need a sample of their own, the costliest reading of all.
+    @ObservationIgnored private var readsClocks = true
 
     init() {
         kinds = reader.coreKinds()
@@ -35,7 +37,15 @@ final class CPUModule: StatModule {
         lastTicks = ticks
         groups = CoreGroup.make(cores: usage?.cores ?? noCores, kinds: kinds)
         load = reader.loadAverage()
-        clocks = clockReader.read()
+        if readsClocks { clocks = clockReader.read() }
+    }
+
+    func use(_ elements: Set<String>) {
+        let needed = !elements.isDisjoint(with: ["performanceClock", "efficiencyClock"])
+        guard needed != readsClocks else { return }
+        readsClocks = needed
+        clocks = nil
+        clockReader.reset()
     }
 
     func reset(missed: Int) {

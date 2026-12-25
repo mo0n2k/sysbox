@@ -12,9 +12,6 @@ final class PowerModule: StatModule {
 
     @ObservationIgnored private lazy var sensor = PowerSensor()
 
-    /// The graph grows with the power use, but light use stays low.
-    var graphTop: Double { max(history.values.lazy.compactMap { $0 }.max() ?? 0, 20) }
-
     func refresh() {
         watts = sensor.watts()
         history.append(watts)
@@ -27,7 +24,7 @@ extension PowerModule {
     var elements: [StatElement] {
         [
             StatElement("title") { StatHeader(label: "power", value: "") },
-            StatElement("graph") { HistoryGraph(history: self.history, top: self.graphTop) },
+            StatElement("graph") { HistoryGraph(history: self.history, leastTop: 20) },
             StatElement("wholeMac") { StatRow(label: "whole mac", value: Format.watts(self.watts)) },
         ]
     }

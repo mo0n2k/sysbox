@@ -70,6 +70,75 @@ final class Settings {
         store.set(enabled, forKey: "module.\(module.id).enabled")
     }
 
+    // MARK: Layout
+
+    /// The name carries the format's version. A new format gets a new key and
+    /// reads this one once, so older versions of sysbox keep working.
+    private static let layoutKey = "panel.layout.v1"
+
+    /// Modules, elements and display choices. Anything unknown or damaged is left
+    /// out, and anything new since the layout was saved goes to its usual place.
+    func setup(for modules: [any StatModule]) -> PanelSetup {
+        let saved = store.object(forKey: Self.layoutKey) as? [String: Any]
+        let shown = saved?["shown"] as? [String: Any]
+        let hidden = saved?["hidden"] as? [String: Any]
+        let ids = modules.map(\.id)
+        var order = (saved?["order"] as? [Any] ?? []).compactMap { $0 as? String }.cleaned(allowed: ids)
+        order.insertMissing(ids, order: ids)
+        return PanelSetup(
+            modules: order.compactMap { id in
+                guard let module = modules.first(where: { $0.id == id }) else { return nil }
+                let all = module.elements.map(\.id)
+                func list(_ value: Any?) -> [String] {
+                    (value as? [Any] ?? []).compactMap { $0 as? String }.cleaned(allowed: all)
+                }
+                var elements = list(shown?[id])
+                if elements.isEmpty {
+                    elements = all
+                } else {
+                    let removed = list(hidden?[id])
+                    elements.insertMissing(all.filter { !removed.contains($0) }, order: all)
+                }
+                return PanelSetup.Module(id: id, isOn: isEnabled(module), shown: elements, defaults: all)
+            },
+            display: display,
+            refreshSeconds: refreshSeconds
+        )
+    }
+
+    /// Saves the order and elements. Whether modules are on is saved by `setEnabled`.
+    func saveLayout(_ setup: PanelSetup) {
+        var shown: [String: [String]] = [:]
+        var hidden: [String: [String]] = [:]
+        for module in setup.modules where module.shown != module.defaults {
+            shown[module.id] = module.shown
+            hidden[module.id] = module.defaults.filter { !module.shown.contains($0) }
+        }
+        store.set(["order": setup.modules.map(\.id), "shown": shown, "hidden": hidden] as [String: Any], forKey: Self.layoutKey)
+    }
+
+    var display: DisplayOptions {
+        get {
+            var options = DisplayOptions()
+            if let unit = (store.object(forKey: "units.temperature") as? String).flatMap(TemperatureUnit.init) {
+                options.temperature = unit
+            }
+            if let unit = (store.object(forKey: "units.speed") as? String).flatMap(SpeedUnit.init) {
+                options.speed = unit
+            }
+            if let readings = store.object(forKey: "graph.readings") as? Int, DisplayOptions.graphChoices.contains(readings) {
+                options.graphReadings = readings
+            }
+            return options
+        }
+        set {
+            let old = display
+            if newValue.temperature != old.temperature { store.set(newValue.temperature.rawValue, forKey: "units.temperature") }
+            if newValue.speed != old.speed { store.set(newValue.speed.rawValue, forKey: "units.speed") }
+            if newValue.graphReadings != old.graphReadings { store.set(newValue.graphReadings, forKey: "graph.readings") }
+        }
+    }
+
     private func bool(_ key: String, default fallback: Bool) -> Bool {
         store.object(forKey: key) as? Bool ?? fallback
     }

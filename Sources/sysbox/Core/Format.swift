@@ -78,7 +78,7 @@ enum Format {
     }
 }
 
-enum TemperatureUnit {
+enum TemperatureUnit: String, CaseIterable {
     case celsius, fahrenheit
 
     var symbol: String { self == .celsius ? "°C" : "°F" }
@@ -88,6 +88,6 @@ enum TemperatureUnit {
     }
 }
 
-enum SpeedUnit {
+enum SpeedUnit: String, CaseIterable {
     case bytes, bits
 }

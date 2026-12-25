@@ -10,7 +10,7 @@ final class GPUReader {
     private let table = FrequencyTable.gpu.read()
 
     func read() -> Reading? {
-        guard let states = report?.read()?.first(where: { $0.channel == "GPUPH" })?.states else { return nil }
+        guard let states = report?.read(only: "GPUPH")?.first?.states else { return nil }
         return Self.reading(states: states, table: table)
     }
 

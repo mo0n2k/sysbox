@@ -83,7 +83,8 @@ final class IOReportReader {
     }
 
     /// Time in each state since the previous call. `nil` on the first call or on failure.
-    func read() -> [StateResidency]? {
+    /// Asking for one channel saves going through the others.
+    func read(only wanted: String? = nil) -> [StateResidency]? {
         guard let sample = library.createSamples(subscription, channels, nil)?.takeRetainedValue() else {
             last = nil
             return nil
@@ -92,14 +93,15 @@ final class IOReportReader {
         guard let last, let delta = library.createDelta(last, sample, nil)?.takeRetainedValue(),
               let items = (delta as NSDictionary)["IOReportChannels"] as? [CFDictionary] else { return nil }
         return items.compactMap { item in
-            guard let name = library.channelName(item)?.takeUnretainedValue() else { return nil }
+            guard let name = library.channelName(item)?.takeUnretainedValue() as String?,
+                  wanted == nil || name == wanted else { return nil }
             let states = (0..<max(library.stateCount(item), 0)).map { index in
                 StateResidency.State(
                     name: library.stateName(item, index)?.takeUnretainedValue() as String? ?? "",
                     time: library.stateTime(item, index)
                 )
             }
-            return StateResidency(channel: name as String, states: states)
+            return StateResidency(channel: name, states: states)
         }
     }
 

@@ -3,9 +3,8 @@
 A small live system monitor that sits on your Mac's desktop, above the
 wallpaper and behind your windows. Inspired by Conky.
 
-> Early development. All the stats work; the settings window is next. See the
-> [roadmap](ROADMAP.md) for what comes next. This is not related to the Sysbox
-> container runtime.
+> Early development. You can build your own panel; colors and themes are next, see
+> the [roadmap](ROADMAP.md). This is not related to the Sysbox container runtime.
 
 ## Screenshots
 
@@ -26,6 +25,10 @@ _Coming soon._
 - **Top processes:** your own processes using the most CPU and RAM
 - Storage, power, system and top processes start turned off; turn them on in
   the menu. The panel uses more columns when it gets too tall for the screen.
+- **Customize:** choose "customize…" in the menu to build your own panel. Drag
+  parts in, drag them around, and drag them out to remove them. Changes show on
+  the desktop right away, and you can undo them. Also there: °C or °F, bytes or
+  bits, refresh rate and graph length.
 - Drag the panel anywhere. It remembers its position and shows on all Spaces.
 - From the menu bar icon: lock it in place (clicks pass through), snap it to the
   nearest corner or edge center, float it on top, turn modules on or off, quit

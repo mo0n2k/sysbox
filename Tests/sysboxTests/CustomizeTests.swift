@@ -1,0 +1,390 @@
+import AppKit
+import SwiftUI
+import Testing
+@testable import sysbox
+
+@Suite struct PanelSetupTests {
+    private func setup(_ on: String, off: String = "") -> PanelSetup {
+        PanelSetup(modules: (on + off).map {
+            PanelSetup.Module(
+                id: String($0), isOn: on.contains($0), shown: ["number", "bar", "graph"], defaults: ["number", "bar", "graph"]
+            )
+        })
+    }
+    private func order(_ setup: PanelSetup) -> String { setup.on.map(\.id).joined() }
+
+    @Test func modulesMoveBeforeAPosition() {
+        for (id, index, expected) in [("a", 0, "abcd"), ("a", 1, "abcd"), ("a", 2, "bacd"), ("a", 4, "bcda"), ("d", 0, "dabc"), ("c", 1, "acbd")] {
+            var new = setup("abcd")
+            new.placeModule(id, at: index)
+            #expect(order(new) == expected, "\(id) to \(index)")
+        }
+    }
+
+    @Test func addingAModuleKeepsTheOthers() {
+        var new = setup("ab", off: "xy")
+        new.placeModule("y", at: 1)
+        #expect(order(new) == "ayb")
+        new.placeModule("x", at: 3)
+        #expect(order(new) == "aybx")
+        new.placeModule("nope", at: 0)
+        #expect(order(new) == "aybx")
+        #expect(new.modules.count == 4)
+
+        var empty = setup("", off: "xy")
+        empty.placeModule("y", at: 0)
+        #expect(order(empty) == "y")
+    }
+
+    @Test func elementsMoveAndReturnToTheirUsualPlace() {
+        var new = setup("a")
+        new.placeElement("graph", in: "a", at: 0)
+        #expect(new["a"]?.shown == ["graph", "number", "bar"])
+        new.placeElement("graph", in: "a", at: 3)
+        #expect(new["a"]?.shown == ["number", "bar", "graph"])
+        new.removeElement("bar", from: "a")
+        #expect(new["a"]?.shown == ["number", "graph"])
+        new.placeElement("bar", in: "a")
+        #expect(new["a"]?.shown == ["number", "bar", "graph"])
+        new.placeElement("nope", in: "a")
+        #expect(new["a"]?.shown.count == 3)
+    }
+
+    @Test func removingTheLastElementTurnsTheModuleOff() {
+        var new = setup("ab")
+        for element in ["number", "bar", "graph"] { new.removeElement(element, from: "a") }
+        #expect(order(new) == "b")
+        #expect(new["a"]?.shown == ["number", "bar", "graph"])
+        new.placeElement("graph", in: "a")
+        #expect(order(new) == "ab")
+        #expect(new["a"]?.shown == ["graph"])
+    }
+}
+
+@MainActor
+@Suite struct LayoutSettingsTests {
+    private let modules = ModuleRegistry.makeAll()
+
+    /// The saved files of phases 1 to 3, as they were written.
+    @Test(arguments: [
+        ["panel.topLeft": [334.0, 691.0]],
+        ["panel.topLeft": [334.0, 691.0], "panel.locked": true, "module.cpu.enabled": false],
+        [
+            "module.gpu.enabled": true, "module.power.enabled": true, "panel.floatOnTop": false,
+            "panel.snapSpot": "topLeft", "panel.snapToEdges": true, "panel.topLeft": [24.0, 1049.0], "refresh.seconds": 5,
+        ],
+    ] as [[String: any Sendable]])
+    func olderSettingsAreKept(values: [String: any Sendable]) {
+        let store = MemoryStore(values)
+        let settings = Settings(store: store)
+        let setup = settings.setup(for: modules)
+        #expect(setup.modules.map(\.id) == modules.map(\.id))
+        #expect(setup.modules.allSatisfy { $0.shown == $0.defaults })
+        #expect(setup["cpu"]?.isOn == (values["module.cpu.enabled"] as? Bool ?? true))
+        #expect(setup["power"]?.isOn == (values["module.power.enabled"] as? Bool ?? false))
+        #expect(setup.refreshSeconds == (values["refresh.seconds"] as? Int ?? 2))
+        #expect(setup.display == DisplayOptions())
+        // Reading writes nothing.
+        #expect(NSDictionary(dictionary: store.values) == NSDictionary(dictionary: values))
+    }
+
+    @Test func layoutSurvivesARealPropertyList() throws {
+        let store = MemoryStore()
+        let settings = Settings(store: store)
+        var setup = settings.setup(for: modules)
+        setup.placeModule("network", at: 0)
+        setup.placeElement("graph", in: "cpu", at: 0)
+        setup.removeElement("bar", from: "ram")
+        setup.display = DisplayOptions(temperature: .fahrenheit, speed: .bits, graphReadings: 120)
+        settings.saveLayout(setup)
+        settings.display = setup.display
+        let data = try PropertyListSerialization.data(fromPropertyList: store.values, format: .binary, options: 0)
+        let loaded = try PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any]
+        #expect(Settings(store: MemoryStore(try #require(loaded))).setup(for: modules) == setup)
+    }
+
+    @Test func damagedLayoutsFallBack() {
+        let bad: [Any] = [
+            "text", 5, ["order": 3, "shown": "x"], ["order": [1, "cpu", "cpu", "nope"], "shown": ["cpu": [7, "nope"]]],
+        ]
+        for value in bad {
+            let settings = Settings(store: MemoryStore([
+                "panel.layout.v1": value, "units.temperature": 9, "units.speed": "furlongs", "graph.readings": 1_000_000,
+            ]))
+            let setup = settings.setup(for: modules)
+            #expect(setup.modules.map(\.id) == modules.map(\.id))
+            #expect(setup.modules.allSatisfy { $0.shown == $0.defaults })
+            #expect(setup.display == DisplayOptions())
+        }
+    }
+
+    @Test func newPartsAppearInTheirUsualPlaceAndRemovedOnesStayAway() {
+        // As if "bar" and most modules were added after this was saved.
+        let settings = Settings(store: MemoryStore(["panel.layout.v1": [
+            "order": ["ram", "cpu"], "shown": ["ram": ["graph", "number"]],
+            "hidden": ["ram": ["used", "total", "pressure", "swap"]],
+        ] as [String: Any]]))
+        let setup = settings.setup(for: modules)
+        #expect(setup["ram"]?.shown == ["graph", "number", "bar"])
+        #expect(Array(setup.modules.map(\.id).prefix(3)) == ["ram", "cpu", "gpu"])
+    }
+}
+
+@Suite struct DropSlotTests {
+    // Two columns: three parts, then one.
+    private let frames = [
+        CGRect(x: 0, y: 0, width: 100, height: 20), CGRect(x: 0, y: 30, width: 100, height: 20),
+        CGRect(x: 0, y: 60, width: 100, height: 20), CGRect(x: 130, y: 0, width: 100, height: 20),
+    ]
+
+    @Test func landsBetweenTheNearestParts() {
+        func index(_ x: CGFloat, _ y: CGFloat) -> Int? { DropSlot.nearest(to: CGPoint(x: x, y: y), in: frames)?.index }
+        #expect(index(50, -10) == 0)
+        #expect(index(50, 9) == 0)
+        #expect(index(50, 11) == 1)
+        #expect(index(-20, 45) == 2)
+        #expect(index(50, 500) == 3)
+        #expect(index(125, 5) == 3)
+        #expect(index(200, 100) == 4)
+        #expect(DropSlot.nearest(to: .zero, in: []) == nil)
+        #expect(DropSlot.nearest(to: CGPoint(x: 50, y: 25), in: frames)?.line == CGRect(x: 0, y: 24, width: 100, height: 2))
+    }
+}
+
+@Test func unitsAndGraphLengths() {
+    #expect(Format.temperature(100, unit: .fahrenheit) == "212°F")
+    #expect(DisplayOptions.graphLength(readings: 30, refreshSeconds: 1) == "30 seconds")
+    #expect(DisplayOptions.graphLength(readings: 60, refreshSeconds: 1) == "1 minute")
+    #expect(DisplayOptions.graphLength(readings: 60, refreshSeconds: 2) == "2 minutes")
+    #expect(DisplayOptions.graphLength(readings: 30, refreshSeconds: 5) == "2.5 minutes")
+}
+
+@MainActor
+@Suite(.serialized) struct CustomizerTests {
+    let store = MemoryStore()
+    let monitor: Monitor
+    let panel: DesktopPanel
+    let customizer: Customizer
+
+    init() {
+        let settings = Settings(store: store)
+        monitor = Monitor(modules: ModuleRegistry.makeAll(), settings: settings)
+        panel = DesktopPanel(monitor: monitor, settings: settings)
+        panel.window.alphaValue = 0
+        customizer = Customizer(monitor: monitor, settings: settings, panel: panel)
+    }
+
+    private var shown: [String] { panel.columns.flatMap { $0 }.map(\.id) }
+
+    @Test func changesReachThePanelAndCanBeUndone() {
+        defer { panel.window.orderOut(nil) }
+        let start = customizer.setup
+        let bar = PanelPart(module: "cpu", element: "bar")
+        let height = panel.window.frame.height
+        customizer.setShown(bar, false)
+        #expect(!customizer.isShown(bar))
+        #expect(panel.window.frame.height < height)
+        customizer.setShown(PanelPart(module: "power"), true)
+        #expect(shown.contains("power"))
+        #expect(monitor.enabledIDs.contains("power"))
+        customizer.change { $0.refreshSeconds = 5 }
+        #expect(monitor.interval == 5)
+
+        let end = customizer.setup
+        while customizer.canUndo { customizer.undo() }
+        #expect(customizer.setup == start)
+        #expect(monitor.interval == 2)
+        #expect(!monitor.enabledIDs.contains("power"))
+        #expect(panel.window.frame.height == height)
+        while customizer.canRedo { customizer.redo() }
+        #expect(customizer.setup == end)
+        #expect(Settings(store: store).setup(for: monitor.modules) == end)
+
+        customizer.reset()
+        #expect(customizer.setup == start)
+        customizer.undo()
+        #expect(customizer.setup == end)
+    }
+
+    @Test func keyboardSelectsAndMoves() {
+        defer { panel.window.orderOut(nil) }
+        customizer.select(step: 1)
+        #expect(customizer.selection == PanelPart(module: "cpu"))
+        customizer.select(step: 1)
+        let number = PanelPart(module: "cpu", element: "number")
+        #expect(customizer.selection == number)
+        #expect(!customizer.canMove(number, by: -1))
+        customizer.move(number, by: 1)
+        #expect(customizer.setup["cpu"]?.shown.prefix(2) == ["bar", "number"])
+        customizer.move(PanelPart(module: "cpu"), by: 1)
+        #expect(shown.prefix(2) == ["gpu", "cpu"])
+        customizer.removeSelection()
+        #expect(!shown.contains("cpu"))
+        #expect(customizer.selection == nil)
+    }
+
+    /// Real mouse events in the real window, which is invisible and lets clicks through.
+    @Test func draggingInTheWindow() async throws {
+        let window = CustomizeWindow(customizer: customizer)
+        window.alphaValue = 0
+        window.ignoresMouseEvents = true
+        window.orderBack(nil)
+        defer {
+            window.close()
+            panel.window.orderOut(nil)
+        }
+        monitor.modules.lazy.compactMap { $0 as? NetworkModule }.first?.hidesAddress = true
+        func settle() async throws { try await Task.sleep(for: .milliseconds(150)) }
+        func drag(from start: CGPoint, to end: CGPoint, beforeDrop: () throws -> Void = {}) async throws {
+            let height = try #require(window.contentView).bounds.height
+            // Straight to the view under the pointer, because an inactive window drops first clicks.
+            let content = try #require(window.contentView)
+            let target = try #require(content.hitTest(CGPoint(x: start.x, y: height - start.y)))
+            func send(_ type: NSEvent.EventType, _ point: CGPoint) throws {
+                let event = try #require(NSEvent.mouseEvent(
+                    with: type, location: CGPoint(x: point.x, y: height - point.y), modifierFlags: [],
+                    timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+                    context: nil, eventNumber: 0, clickCount: 1, pressure: 1
+                ))
+                switch type {
+                case .leftMouseDown: target.mouseDown(with: event)
+                case .leftMouseUp: target.mouseUp(with: event)
+                default: target.mouseDragged(with: event)
+                }
+            }
+            try send(.leftMouseDown, start)
+            for step in 1...5 {
+                let part = CGFloat(step) / 5
+                try send(.leftMouseDragged, CGPoint(x: start.x + (end.x - start.x) * part, y: start.y + (end.y - start.y) * part))
+                try await Task.sleep(for: .milliseconds(20))
+            }
+            try beforeDrop()
+            try send(.leftMouseUp, end)
+            try await settle()
+        }
+        func center(_ part: PanelPart) throws -> CGPoint {
+            let frame = try #require(customizer.frames[part])
+            return CGPoint(x: frame.midX, y: frame.midY)
+        }
+        try await settle()
+        monitor.refresh()
+        try await settle()
+        monitor.refresh()
+
+        // Move an element: the CPU graph above its number.
+        let graph = PanelPart(module: "cpu", element: "graph")
+        let number = try #require(customizer.frames[PanelPart(module: "cpu", element: "number")])
+        try await drag(from: center(graph), to: CGPoint(x: number.midX, y: number.minY - 4)) {
+            #expect(customizer.drag?.slot?.index == 0)
+            try snapshot(window, "SYSBOX_SNAPSHOT_CUSTOMIZE")
+        }
+        #expect(customizer.setup["cpu"]?.shown.first == "graph")
+
+        // Drag an element out to remove it.
+        let load = PanelPart(module: "cpu", element: "load")
+        try await drag(from: center(load), to: CGPoint(x: window.frame.width - 10, y: 100)) {
+            #expect(customizer.drag?.slot == nil)
+        }
+        #expect(!customizer.isShown(load))
+
+        // Move a whole module by its handle: RAM to the top.
+        let ram = try #require(customizer.frames[PanelPart(module: "ram")])
+        let first = try #require(customizer.frames[PanelPart(module: "cpu")])
+        try await drag(from: CGPoint(x: ram.minX - 7, y: ram.midY), to: CGPoint(x: first.midX, y: first.minY - 4))
+        #expect(shown.first == "ram")
+        #expect(customizer.selection == PanelPart(module: "ram"))
+
+        // Chips: a click adds, and so does a drag onto the panel, where it was dropped.
+        let views = try #require(window.contentView).descendants(DragSurfaceView.self)
+        func chip(_ part: PanelPart) throws -> CGPoint {
+            let view = try #require(views.first { !$0.surface.isPanel && $0.surface.part(.zero) == part })
+            let frame = view.convert(view.bounds, to: window.contentView)
+            return CGPoint(x: frame.midX, y: frame.midY)
+        }
+        try await drag(from: chip(load), to: chip(load))
+        #expect(customizer.isShown(load))
+        let storage = PanelPart(module: "storage", element: "free")
+        let top = try #require(customizer.frames[PanelPart(module: "ram")])
+        try await drag(from: chip(storage), to: CGPoint(x: top.midX, y: top.minY))
+        #expect(shown.first == "storage")
+        #expect(customizer.setup["storage"]?.shown == ["free"])
+        // Dropped outside the panel, a chip changes nothing.
+        let before = customizer.setup
+        try await drag(from: chip(PanelPart(module: "power")), to: CGPoint(x: window.frame.width - 10, y: 100))
+        #expect(customizer.setup == before)
+    }
+
+    @Test func clocksAreReadOnlyWhileShown() async throws {
+        defer { panel.window.orderOut(nil) }
+        let cpu = try #require(monitor.modules.lazy.compactMap { $0 as? CPUModule }.first)
+        func readTwice() async throws {
+            cpu.refresh()
+            try await Task.sleep(for: .milliseconds(100))
+            cpu.refresh()
+        }
+        let clocks = ["performanceClock", "efficiencyClock"].map { PanelPart(module: "cpu", element: $0) }
+        for clock in clocks { customizer.setShown(clock, false) }
+        try await readTwice()
+        #expect(cpu.clocks == nil)
+        #expect(cpu.usage != nil)
+        customizer.setShown(clocks[0], true)
+        try await readTwice()
+        #expect(cpu.clocks != nil)
+    }
+
+    @Test func keysWorkInTheWindow() throws {
+        let window = CustomizeWindow(customizer: customizer)
+        defer {
+            window.close()
+            panel.window.orderOut(nil)
+        }
+        func key(_ text: String, _ code: UInt16, _ modifiers: NSEvent.ModifierFlags = []) throws -> NSEvent {
+            try #require(NSEvent.keyEvent(
+                with: .keyDown, location: .zero, modifierFlags: modifiers, timestamp: 0, windowNumber: window.windowNumber,
+                context: nil, characters: text, charactersIgnoringModifiers: text, isARepeat: false, keyCode: code
+            ))
+        }
+        let start = customizer.setup
+        window.keyDown(with: try key("\u{F701}", 125))
+        #expect(customizer.selection == PanelPart(module: "cpu"))
+        #expect(window.performKeyEquivalent(with: try key("\u{F701}", 125, .command)))
+        #expect(shown.prefix(2) == ["gpu", "cpu"])
+        window.keyDown(with: try key("\u{7F}", 51))
+        #expect(!shown.contains("cpu"))
+        for _ in 0..<2 { #expect(window.performKeyEquivalent(with: try key("z", 6, .command))) }
+        #expect(customizer.setup == start)
+        #expect(window.performKeyEquivalent(with: try key("Z", 6, [.command, .shift])))
+        #expect(shown.prefix(2) == ["gpu", "cpu"])
+    }
+
+    @Test func closingTheWindowFreesIt() async throws {
+        defer { panel.window.orderOut(nil) }
+        weak var view: NSView?
+        weak var leaked: CustomizeWindow?
+        autoreleasepool {
+            let window = CustomizeWindow(customizer: customizer)
+            window.alphaValue = 0
+            window.ignoresMouseEvents = true
+            window.orderBack(nil)
+            view = window.contentView
+            leaked = window
+            window.close()
+        }
+        for _ in 0..<20 where view != nil || leaked != nil { try await Task.sleep(for: .milliseconds(100)) }
+        #expect(view == nil)
+        #expect(leaked == nil)
+    }
+
+    private func snapshot(_ window: NSWindow, _ variable: String) throws {
+        guard let path = ProcessInfo.processInfo.environment[variable], let view = window.contentView else { return }
+        let image = try #require(view.bitmapImageRepForCachingDisplay(in: view.bounds))
+        view.cacheDisplay(in: view.bounds, to: image)
+        try #require(image.representation(using: .png, properties: [:])).write(to: URL(filePath: path))
+    }
+}
+
+extension NSView {
+    func descendants<View: NSView>(_ type: View.Type) -> [View] {
+        subviews.flatMap { ($0 as? View).map { [$0] } ?? $0.descendants(type) }
+    }
+}

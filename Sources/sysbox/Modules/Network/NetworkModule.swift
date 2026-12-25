@@ -17,9 +17,6 @@ final class NetworkModule: StatModule {
     @ObservationIgnored private let reader = NetworkReader()
     @ObservationIgnored private var rates = ByteRates()
 
-    /// The graph grows with the traffic, but quiet traffic stays low.
-    var graphTop: Double { max(history.values.lazy.compactMap { $0 }.max() ?? 0, 100_000) }
-
     func refresh() {
         let isFirst = speed == nil
         let counters = reader.counters()
@@ -45,16 +42,16 @@ extension NetworkModule {
     var elements: [StatElement] {
         [
             StatElement("title") { StatHeader(label: "network", value: "") },
-            StatElement("graph") { HistoryGraph(history: self.history, top: self.graphTop) },
-            StatElement("download") { StatRow(label: "download", value: Format.speed(self.speed?.incoming)) },
-            StatElement("upload") { StatRow(label: "upload", value: Format.speed(self.speed?.outgoing)) },
-            StatElement("downloaded") {
+            StatElement("graph") { HistoryGraph(history: self.history, leastTop: 100_000) },
+            StatElement("download") { SpeedRow(label: "download", bytesPerSecond: self.speed?.incoming) },
+            StatElement("upload") { SpeedRow(label: "upload", bytesPerSecond: self.speed?.outgoing) },
+            StatElement("downloaded", title: "total down") {
                 StatRow(label: "down since boot", value: Format.decimalBytes(self.total.map { Double($0.incoming) }))
             },
-            StatElement("uploaded") {
+            StatElement("uploaded", title: "total up") {
                 StatRow(label: "up since boot", value: Format.decimalBytes(self.total.map { Double($0.outgoing) }))
             },
-            StatElement("address") {
+            StatElement("address", title: "local ip") {
                 StatRow(label: "local ip", value: self.hidesAddress ? "hidden" : self.address ?? Format.missing)
             },
         ]

@@ -31,8 +31,8 @@ extension StorageModule {
             StatElement("bar") { ThinBar(fraction: self.space?.fraction) },
             StatElement("used") { StatRow(label: "used", value: Format.decimalBytes(self.space.map { Double($0.used) })) },
             StatElement("free") { StatRow(label: "free", value: Format.decimalBytes(self.space.map { Double($0.free) })) },
-            StatElement("read") { StatRow(label: "read", value: Format.speed(self.speed?.incoming)) },
-            StatElement("write") { StatRow(label: "write", value: Format.speed(self.speed?.outgoing)) },
+            StatElement("read") { SpeedRow(label: "read", bytesPerSecond: self.speed?.incoming) },
+            StatElement("write") { SpeedRow(label: "write", bytesPerSecond: self.speed?.outgoing) },
         ]
     }
 }

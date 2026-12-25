@@ -55,11 +55,11 @@ extension ProcessesModule {
     var elements: [StatElement] {
         [
             StatElement("title") { StatHeader(label: "processes", value: "") },
-            StatElement("scope") {
+            StatElement("scope", title: "time span") {
                 StatRow(label: "yours only", value: self.seconds.map { "last \(Int($0.rounded())) s" } ?? Format.missing)
             },
-            StatElement("cpu") { ProcessRows(title: "by cpu", rows: self.byCPU) },
-            StatElement("memory") { ProcessRows(title: "by ram", rows: self.byMemory) },
+            StatElement("cpu", title: "top by cpu") { ProcessRows(title: "by cpu", rows: self.byCPU) },
+            StatElement("memory", title: "top by ram") { ProcessRows(title: "by ram", rows: self.byMemory) },
         ]
     }
 }

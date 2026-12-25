@@ -34,6 +34,27 @@ struct StatRow: View {
     }
 }
 
+struct TemperatureRow: View {
+    let label: String
+    let celsius: Double?
+    var isIdle = false
+    @Environment(\.display) private var display
+
+    var body: some View {
+        StatRow(label: label, value: isIdle ? "idle" : Format.temperature(celsius, unit: display.temperature))
+    }
+}
+
+struct SpeedRow: View {
+    let label: String
+    let bytesPerSecond: Double?
+    @Environment(\.display) private var display
+
+    var body: some View {
+        StatRow(label: label, value: Format.speed(bytesPerSecond, unit: display.speed))
+    }
+}
+
 struct CoreGroupRow: View {
     let group: CoreGroup
 
@@ -93,17 +114,23 @@ struct CoreBars: View {
     }
 }
 
-/// A line graph from 0 to `top`. The newest reading is on the right; gaps stay empty.
+/// A line graph from 0 to 1. With `leastTop` it goes up to the highest visible value
+/// instead, but at least to `leastTop`, so that low values look low.
+/// The newest reading is on the right; gaps stay empty.
 struct HistoryGraph: View {
     let history: History
-    var top: Double = 1
+    var leastTop: Double?
+    @Environment(\.display) private var display
 
     var body: some View {
+        let readings = display.graphReadings
         ShapeDrawing { size in
-            let step = size.width / CGFloat(max(history.capacity - 1, 1))
-            let start = size.width - CGFloat(history.values.count - 1) * step
+            let values = history.values.suffix(readings)
+            let top = leastTop.map { max($0, values.lazy.compactMap { $0 }.max() ?? 0) } ?? 1
+            let step = size.width / CGFloat(max(readings - 1, 1))
+            let start = size.width - CGFloat(values.count - 1) * step
             var runs: [[CGPoint]] = [[]]
-            for (index, value) in history.values.enumerated() {
+            for (index, value) in values.enumerated() {
                 guard let value else {
                     runs.append([])
                     continue

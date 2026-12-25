@@ -6,12 +6,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private lazy var monitor = Monitor(modules: ModuleRegistry.makeAll(), settings: settings)
     private var panel: DesktopPanel?
     private var menu: StatusMenu?
+    private var customizer: Customizer?
+    private var customizeWindow: CustomizeWindow?
     private var isDisplayAsleep = false
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let panel = DesktopPanel(monitor: monitor, settings: settings)
         self.panel = panel
-        menu = StatusMenu(settings: settings, monitor: monitor, panel: panel)
+        let customizer = Customizer(monitor: monitor, settings: settings, panel: panel)
+        self.customizer = customizer
+        menu = StatusMenu(settings: settings, customizer: customizer, panel: panel) { [weak self] in
+            self?.openCustomizeWindow()
+        }
         updateMonitor()
 
         let workspace = NSWorkspace.shared.notificationCenter
@@ -27,9 +33,33 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         )
     }
 
-    /// Nothing is read or drawn while the panel is fully covered or the display sleeps.
+    private func openCustomizeWindow() {
+        guard let customizer else { return }
+        if customizeWindow == nil {
+            let window = CustomizeWindow(customizer: customizer)
+            customizeWindow = window
+            for name in [NSWindow.willCloseNotification, NSWindow.didChangeOcclusionStateNotification] {
+                NotificationCenter.default.addObserver(
+                    self, selector: name == NSWindow.willCloseNotification ? #selector(customizeWindowClosed) : #selector(updateMonitor),
+                    name: name, object: window
+                )
+            }
+        }
+        NSApp.activate()
+        customizeWindow?.makeKeyAndOrderFront(nil)
+        updateMonitor()
+    }
+
+    @objc private func customizeWindowClosed() {
+        customizeWindow = nil
+        updateMonitor()
+    }
+
+    /// Nothing is read or drawn while the panel is fully covered or the display sleeps,
+    /// unless the customize window shows its preview.
     @objc private func updateMonitor() {
-        if panel?.window.occlusionState.contains(.visible) == true, !isDisplayAsleep {
+        let windows = [panel?.window, customizeWindow]
+        if windows.contains(where: { $0?.occlusionState.contains(.visible) == true }), !isDisplayAsleep {
             monitor.start()
         } else {
             monitor.stop()

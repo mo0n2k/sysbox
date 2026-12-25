@@ -19,11 +19,11 @@ extension TemperatureModule {
     var elements: [StatElement] {
         [
             StatElement("title") { StatHeader(label: "temperature", value: "") },
-            StatElement("cpu") { StatRow(label: "cpu", value: Format.temperature(self.reading.cpu)) },
+            StatElement("cpu") { TemperatureRow(label: "cpu", celsius: self.reading.cpu) },
             StatElement("gpu") {
-                StatRow(label: "gpu", value: self.reading.isGPUAsleep ? "idle" : Format.temperature(self.reading.gpu))
+                TemperatureRow(label: "gpu", celsius: self.reading.gpu, isIdle: self.reading.isGPUAsleep)
             },
-            StatElement("battery") { StatRow(label: "battery", value: Format.temperature(self.reading.battery)) },
+            StatElement("battery") { TemperatureRow(label: "battery", celsius: self.reading.battery) },
         ]
     }
 }

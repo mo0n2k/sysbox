@@ -8,6 +8,8 @@ panel, built with SwiftPM. No third-party dependencies, no WidgetKit.
 - `scripts/test.sh`: run the tests
 - `scripts/build-app.sh`: build and ad hoc sign `sysbox.app`
 - `SYSBOX_SNAPSHOT=/path/panel.png scripts/test.sh --filter newReadings`: save the panel as an image
+- `SYSBOX_SNAPSHOT_CUSTOMIZE=/path/window.png scripts/test.sh --filter dragging`: save
+  the customize window as an image
 - `SYSBOX_COMPARE=1 scripts/test.sh --filter printHardware`: print raw sensors,
   speed tables and state names
 - `SYSBOX_COMPARE=10 scripts/test.sh --filter printReadings`: print readings
@@ -21,6 +23,8 @@ Output goes to `.build`. Set `SYSBOX_BUILD_DIR` to put it somewhere else.
 - `Core/`: `StatModule` (the shared interface) and `StatElement` (one part of a
   module, such as its number, bar, graph or a row), `ModuleRegistry` (the one list
   of modules), `Monitor` (timer), `Settings`, `Format`, `History`
+- `Customize/`: the customize window. `Customizer` makes every change to the panel's
+  content, also from the menu, so that it applies at once and can be undone
 - `UI/`: `Theme` and the shared pieces (header, row, bar, graph)
 - `Modules/<Name>/`: one folder per stat
 - `PrivateAPI/`: the only place for undocumented Apple APIs: `IOReport` (time in
@@ -57,6 +61,11 @@ on an M4.
 - Changing values must not change the panel's size. `DesktopPanel` measures each
   module once and relies on that.
 - Never show the local IP address in tests, logs or screenshots.
+- The saved layout lists removed elements too, so that an element added by a newer
+  version shows up. A new layout format gets a new key, `panel.layout.v2`, and
+  reads the old one.
+- Handle the mouse with `DragSurface`, not SwiftUI gestures, which don't react to
+  the simulated events in the tests. Test windows are invisible (`alphaValue = 0`).
 - No sudo, no helper tools.
 - Settings: one key per setting, read with a fallback. Never rename a key, a module `id` or an element `id`.
 - Don't use `@State`. In the macOS 27 SDK it is a macro whose plugin ships only

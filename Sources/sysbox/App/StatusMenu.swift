@@ -5,12 +5,14 @@ import AppKit
 final class StatusMenu: NSObject, NSMenuDelegate {
     private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
     private let settings: Settings
-    private let monitor: Monitor
+    private let customizer: Customizer
     private let panel: DesktopPanel
+    private let openCustomize: () -> Void
 
-    init(settings: Settings, monitor: Monitor, panel: DesktopPanel) {
+    init(settings: Settings, customizer: Customizer, panel: DesktopPanel, openCustomize: @escaping () -> Void) {
         self.settings = settings
-        self.monitor = monitor
+        self.customizer = customizer
+        self.openCustomize = openCustomize
         self.panel = panel
         super.init()
         item.button?.image = NSImage(systemSymbolName: "waveform.path.ecg", accessibilityDescription: "sysbox")
@@ -21,6 +23,8 @@ final class StatusMenu: NSObject, NSMenuDelegate {
 
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
+        add("customize…", #selector(customize), on: false, to: menu)
+        menu.addItem(.separator())
         add("lock in place", #selector(toggleLock), on: settings.isLocked, to: menu)
         add("snap to edges", #selector(toggleSnap), on: settings.snapsToEdges, to: menu)
         add("float on top", #selector(toggleFloat), on: settings.floatsOnTop, to: menu)
@@ -33,7 +37,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         refresh.submenu = choices
         menu.addItem(refresh)
         menu.addItem(.separator())
-        for (index, module) in monitor.modules.enumerated() {
+        for (index, module) in customizer.modules.enumerated() {
             add(module.title, #selector(toggleModule), on: settings.isEnabled(module), to: menu).tag = index
         }
         menu.addItem(.separator())
@@ -48,6 +52,8 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         menu.addItem(item)
         return item
     }
+
+    @objc private func customize() { openCustomize() }
 
     @objc private func toggleLock() {
         settings.isLocked.toggle()
@@ -64,12 +70,11 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     }
 
     @objc private func setRefresh(_ sender: NSMenuItem) {
-        monitor.setRefresh(seconds: sender.tag)
+        customizer.change { $0.refreshSeconds = sender.tag }
     }
 
     @objc private func toggleModule(_ sender: NSMenuItem) {
-        let module = monitor.modules[sender.tag]
-        monitor.setEnabled(!settings.isEnabled(module), for: module)
-        panel.update()
+        let part = PanelPart(module: customizer.modules[sender.tag].id)
+        customizer.setShown(part, !customizer.isShown(part))
     }
 }

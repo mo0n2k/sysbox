@@ -3,7 +3,7 @@ struct History: Equatable {
     let capacity: Int
     private(set) var values: [Double?] = []
 
-    init(capacity: Int = 60) {
+    init(capacity: Int = DisplayOptions.graphChoices.max() ?? 60) {
         self.capacity = capacity
     }
 

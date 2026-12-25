@@ -13,9 +13,12 @@ final class SystemModule: StatModule {
     @ObservationIgnored private let reader = SystemReader()
 
     func refresh() {
+        // Shown in minutes, so it changes and redraws only once a minute.
         let now = Date()
-        self.now = now
-        uptime = reader.uptime(now: now)
+        let minute = Date(timeIntervalSince1970: (now.timeIntervalSince1970 / 60).rounded(.down) * 60)
+        if self.now != minute { self.now = minute }
+        let uptime = reader.uptime(now: now).map { ($0 / 60).rounded(.down) * 60 }
+        if self.uptime != uptime { self.uptime = uptime }
     }
 
     func reset(missed: Int) {}

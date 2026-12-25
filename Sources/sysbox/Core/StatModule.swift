@@ -18,16 +18,25 @@ protocol StatModule: AnyObject {
     /// The parts of this module, in their default order. The list never changes
     /// while the app runs, and each part keeps a fixed height.
     var elements: [StatElement] { get }
+    /// The elements on the panel now. Skip costly readings that none of them need.
+    func use(_ elements: Set<String>)
+}
+
+extension StatModule {
+    func use(_ elements: Set<String>) {}
 }
 
 /// One part of a module, such as its number, bar, graph or a row.
 struct StatElement: Identifiable {
-    /// Unique within its module. Saved layouts will use it, so never rename it.
+    /// Unique within its module. Saved layouts use it, so never rename it.
     let id: String
+    /// Shown in the customize window.
+    let title: String
     let content: @MainActor () -> AnyView
 
-    init<Content: View>(_ id: String, @ViewBuilder content: @escaping @MainActor () -> Content) {
+    init<Content: View>(_ id: String, title: String? = nil, @ViewBuilder content: @escaping @MainActor () -> Content) {
         self.id = id
+        self.title = title ?? id.replacing(/[A-Z]/) { " " + $0.output.lowercased() }
         self.content = { AnyView(content()) }
     }
 }
