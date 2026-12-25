@@ -5,6 +5,11 @@
 - New stat, **devices:** the batteries of your MacBook, AirPods, their case and other accessories that
   macOS lists, each with a bar and a charging mark. It's off until you turn it on in the menu
   or in "customize…".
+- Good to know about "devices":
+  - It is tested with a MacBook, AirPods and their case. Apple Watch, mouse, keyboard and trackpad
+    are **not tested with real devices yet**. They should appear if macOS lists them.
+  - The list of batteries is undocumented by Apple, so a macOS update could break it.
+  - macOS doesn't say how old a level is, so a number may be old if the device is away.
 
 ## 1.0.2
 

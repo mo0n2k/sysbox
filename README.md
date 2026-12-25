@@ -111,12 +111,12 @@ Some other numbers need a word too:
 - **Time left** is macOS's own estimate, `n/a` while it is still working it out.
 - **Network** counts Wi-Fi and Ethernet only. VPN traffic goes through those, so
   it is counted once. "Since boot" starts over if an adapter is unplugged.
-- **Devices** shows the Mac's battery and those of accessories such as AirPods and their case, from
-  the list that macOS keeps. sysbox can only show what is in that list. MacBook, AirPods and
-  AirPods case are checked. Watch, mouse, keyboard and trackpad should appear if macOS
-  lists them, but that is untested. macOS doesn't say how old a level is, so one may be
-  out of date for a device that isn't in use. sysbox looks every 30 seconds, and
-  shows the kind of device, never its name.
+- **Devices** shows the Mac's battery and those of accessories, from the list that macOS keeps.
+  Apple doesn't document that list, so a macOS update could break it.
+  - Tested with real devices: MacBook, AirPods and AirPods case.
+  - **Not tested yet:** Apple Watch, mouse, keyboard and trackpad. They should appear if macOS lists them.
+  - macOS doesn't say how old a level is, so a number may be old if the device is away.
+  - sysbox looks every 30 seconds, and shows the kind of device, never its name.
 - **Storage** is the Mac's built-in drive. Free space includes what macOS can
   clear when it needs room, as in Finder, and is checked once a minute.
 - **Top processes** leaves out the system's processes, because macOS only shows
