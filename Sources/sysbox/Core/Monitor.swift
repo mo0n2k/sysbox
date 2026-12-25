@@ -1,7 +1,8 @@
 import Foundation
 import Observation
 
-/// Owns the modules and the refresh timer. Modules that are off are never read.
+/// Owns the modules and the refresh timer. Modules that are off are never read,
+/// and nothing is read while the panel can't be seen.
 @MainActor
 @Observable
 final class Monitor {
@@ -16,6 +17,7 @@ final class Monitor {
     @ObservationIgnored private var timer: Timer?
     /// True between `start` and `stop`, even while no module needs the timer.
     @ObservationIgnored private var isActive = false
+    @ObservationIgnored private var stoppedAt: ContinuousClock.Instant?
 
     init(modules: [any StatModule], settings: Settings) {
         self.modules = modules
@@ -28,44 +30,57 @@ final class Monitor {
 
     func setEnabled(_ enabled: Bool, for module: any StatModule) {
         settings.setEnabled(enabled, for: module)
-        module.reset()
+        module.reset(missed: 1)
         if enabled {
             enabledIDs.insert(module.id)
         } else {
             enabledIDs.remove(module.id)
         }
-        if isActive { start() }
+        if isActive { schedule() }
     }
 
     func start() {
-        stop()
+        guard !isActive else { return }
         isActive = true
-        guard !enabledIDs.isEmpty else { return }
-        refresh()
-        schedule(after: Self.firstInterval, every: Self.interval)
+        if let stoppedAt {
+            // The last readings are too old to compare with.
+            let missed = Self.missedReadings(in: stoppedAt.duration(to: .now))
+            modules.forEach { $0.reset(missed: missed) }
+        }
+        schedule()
     }
 
     func stop() {
+        guard isActive else { return }
         isActive = false
-        timer?.invalidate()
-        timer = nil
-    }
-
-    /// Used after the display sleeps, when the last reading is too old to compare with.
-    func restart() {
-        enabledModules.forEach { $0.reset() }
-        start()
+        stoppedAt = .now
+        cancelTimer()
     }
 
     func refresh() {
         enabledModules.forEach { $0.refresh() }
     }
 
-    private func schedule(after delay: TimeInterval, every interval: TimeInterval) {
-        let timer = Timer(fire: Date(timeIntervalSinceNow: delay), interval: interval, repeats: true) { [weak self] _ in
+    static func missedReadings(in pause: Duration) -> Int {
+        max(1, Int(min(pause / .seconds(interval), 1_000_000)))
+    }
+
+    private func cancelTimer() {
+        timer?.invalidate()
+        timer = nil
+    }
+
+    private func schedule() {
+        cancelTimer()
+        guard !enabledIDs.isEmpty else { return }
+        refresh()
+        let timer = Timer(
+            fire: Date(timeIntervalSinceNow: Self.firstInterval), interval: Self.interval, repeats: true
+        ) { [weak self] _ in
             MainActor.assumeIsolated { self?.refresh() }
         }
-        timer.tolerance = interval * 0.05
+        // A generous tolerance lets macOS wake up once for several apps.
+        timer.tolerance = Self.interval * 0.2
         // .common keeps the panel live while the menu is open.
         RunLoop.main.add(timer, forMode: .common)
         self.timer = timer

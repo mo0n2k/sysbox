@@ -19,4 +19,25 @@ enum Format {
         guard let value, value.isFinite else { return missing }
         return String(format: "%.2f", value)
     }
+
+    /// 0 means the cores didn't run at all, so they had no speed to report.
+    static func clock(megahertz: Double?) -> String {
+        guard let megahertz, megahertz.isFinite, megahertz >= 0 else { return missing }
+        return megahertz == 0 ? "idle" : String(format: "%.2f GHz", megahertz / 1000)
+    }
+
+    static func temperature(_ celsius: Double?, unit: TemperatureUnit = .celsius) -> String {
+        guard let celsius, celsius.isFinite else { return missing }
+        return "\(Int(unit.convert(celsius: celsius).rounded()))\(unit.symbol)"
+    }
+}
+
+enum TemperatureUnit {
+    case celsius, fahrenheit
+
+    var symbol: String { self == .celsius ? "°C" : "°F" }
+
+    func convert(celsius: Double) -> Double {
+        self == .celsius ? celsius : celsius * 9 / 5 + 32
+    }
 }

@@ -8,6 +8,8 @@ panel, built with SwiftPM. No third-party dependencies, no WidgetKit.
 - `scripts/test.sh`: run the tests
 - `scripts/build-app.sh`: build and ad hoc sign `sysbox.app`
 - `SYSBOX_SNAPSHOT=/path/panel.png scripts/test.sh --filter newReadings`: save the panel as an image
+- `SYSBOX_COMPARE=1 scripts/test.sh --filter printHardware`: print raw sensors,
+  speed tables and state names
 - `SYSBOX_COMPARE=10 scripts/test.sh --filter printReadings`: print readings
   averaged over 10 seconds, to hold against `top` and `vm_stat`
 
@@ -20,10 +22,20 @@ Output goes to `.build`. Set `SYSBOX_BUILD_DIR` to put it somewhere else.
   of modules), `Monitor` (timer), `Settings`, `Format`, `History`
 - `UI/`: `Theme` and the shared pieces (header, row, bar, graph)
 - `Modules/<Name>/`: one folder per stat
-- `PrivateAPI/`: the only place for undocumented Apple APIs. Empty so far.
+- `PrivateAPI/`: the only place for undocumented Apple APIs: `IOReport` (time in
+  each performance state), `FrequencyTable` (what speed each state is), `SMC` and
+  `TemperatureKeys` (sensors)
 
 `Monitor` calls `refresh()` on every enabled module every 2 seconds. Each
 module holds its latest values and is `@Observable`, so its view redraws.
+`AppDelegate` stops the monitor while the panel is fully covered, on another
+Space or the display sleeps. Nothing is read then, and graphs show a gap as long
+as the pause.
+
+GPU usage is active time from IOReport, not the `Device Utilization %` that
+Activity Monitor uses: it is a true average over the refresh and comes from the
+same sample as the clock speed. The two were within a few points of each other
+on an M4.
 
 ## Adding a module
 
@@ -43,7 +55,14 @@ module holds its latest values and is `@Observable`, so its view redraws.
 - Don't use `@State`. In the macOS 27 SDK it is a macro whose plugin ships only
   with Xcode, and sysbox must build with the Command Line Tools. Use an
   `@Observable` class, with `@Bindable` for bindings.
-- Average CPU use should stay under 1%.
+- Stay very lightweight. sysbox must not slow the Mac down or drain the battery.
+  Average under 1% of one CPU core with all default modules on, and do nothing
+  while the panel can't be seen. Keep handles open between refreshes, never spawn
+  processes, and measure before and after adding a module.
+- Draw with `ShapeDrawing`, not `Canvas`. Each `Canvas` gets its own Metal surface,
+  which was a third of the app's CPU time.
+- Private API readers return `nil` when a library, key or table is missing or the
+  numbers don't fit together, for example more states than speeds.
 - Credit any source that private API code is based on, and respect its license.
 - Never commit secrets or personal info: names, emails, serial numbers, home
   folder paths, IP addresses.

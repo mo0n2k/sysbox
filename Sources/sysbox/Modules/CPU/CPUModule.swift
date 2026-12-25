@@ -10,9 +10,11 @@ final class CPUModule: StatModule {
     private(set) var usage: CPUUsage?
     private(set) var groups: [CoreGroup]
     private(set) var load: [Double]?
+    private(set) var clocks: CPUClockReader.Clocks?
     private(set) var history = History()
 
     @ObservationIgnored private let reader = CPUReader()
+    @ObservationIgnored private lazy var clockReader = CPUClockReader()
     @ObservationIgnored private let kinds: [Int: CoreKind]
     @ObservationIgnored private let noCores: [Double?]
     @ObservationIgnored private var lastTicks: [CoreTicks]?
@@ -33,12 +35,15 @@ final class CPUModule: StatModule {
         lastTicks = ticks
         groups = CoreGroup.make(cores: usage?.cores ?? noCores, kinds: kinds)
         load = reader.loadAverage()
+        clocks = clockReader.read()
     }
 
-    func reset() {
+    func reset(missed: Int) {
         lastTicks = nil
+        clockReader.reset()
+        clocks = nil
         usage = nil
-        history.append(nil)
+        history.skip(missed)
     }
 
     var view: AnyView { AnyView(CPUView(module: self)) }

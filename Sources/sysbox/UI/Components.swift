@@ -38,13 +38,18 @@ struct ThinBar: View {
     let fraction: Double?
 
     var body: some View {
-        Canvas { context, size in
-            let track = CGRect(origin: .zero, size: size)
-            context.fill(Path(roundedRect: track, cornerRadius: size.height / 2), with: .color(Theme.track))
-            guard let fraction else { return }
-            let width = size.width * min(max(fraction, 0), 1)
-            let fill = CGRect(x: 0, y: 0, width: width, height: size.height)
-            context.fill(Path(roundedRect: fill, cornerRadius: size.height / 2), with: .color(Theme.accent))
+        ShapeDrawing { size in
+            func bar(_ width: CGFloat) -> CGPath {
+                let radius = min(width, size.height) / 2
+                return CGPath(
+                    roundedRect: CGRect(x: 0, y: 0, width: width, height: size.height),
+                    cornerWidth: radius, cornerHeight: radius, transform: nil
+                )
+            }
+            return ShapeContents(
+                track: bar(size.width),
+                solid: fraction.map { bar(size.width * min(max($0, 0), 1)) }
+            )
         }
         .frame(height: 3)
         .accessibilityHidden(true)
@@ -58,16 +63,16 @@ struct CoreBars: View {
     private let gap: CGFloat = 4
 
     var body: some View {
-        Canvas { context, size in
+        ShapeDrawing { size in
+            let track = CGMutablePath()
+            let solid = CGMutablePath()
             for (index, core) in cores.enumerated() {
                 let x = CGFloat(index) * (barWidth + gap)
-                let track = CGRect(x: x, y: 0, width: barWidth, height: size.height)
-                context.fill(Path(roundedRect: track, cornerRadius: 1), with: .color(Theme.track))
-                guard let core else { continue }
-                let height = size.height * min(max(core, 0), 1)
-                let fill = CGRect(x: x, y: size.height - height, width: barWidth, height: height)
-                context.fill(Path(roundedRect: fill, cornerRadius: 1), with: .color(Theme.accent))
+                track.addRect(CGRect(x: x, y: 0, width: barWidth, height: size.height))
+                let height = size.height * min(max(core ?? 0, 0), 1)
+                solid.addRect(CGRect(x: x, y: size.height - height, width: barWidth, height: height))
             }
+            return ShapeContents(track: track, solid: solid)
         }
         .frame(width: CGFloat(cores.count) * (barWidth + gap) - gap, height: 12)
         .accessibilityHidden(true)
@@ -79,7 +84,7 @@ struct HistoryGraph: View {
     let history: History
 
     var body: some View {
-        Canvas { context, size in
+        ShapeDrawing { size in
             let step = size.width / CGFloat(max(history.capacity - 1, 1))
             let start = size.width - CGFloat(history.values.count - 1) * step
             var runs: [[CGPoint]] = [[]]
@@ -91,16 +96,16 @@ struct HistoryGraph: View {
                 let y = 0.5 + (size.height - 1) * (1 - min(max(value, 0), 1))
                 runs[runs.count - 1].append(CGPoint(x: start + CGFloat(index) * step, y: y))
             }
+            let line = CGMutablePath()
+            let area = CGMutablePath()
             for run in runs where run.count > 1 {
-                var line = Path()
-                line.addLines(run)
-                var area = line
+                line.addLines(between: run)
+                area.addLines(between: run)
                 area.addLine(to: CGPoint(x: run[run.count - 1].x, y: size.height))
                 area.addLine(to: CGPoint(x: run[0].x, y: size.height))
                 area.closeSubpath()
-                context.fill(area, with: .color(Theme.accent.opacity(0.14)))
-                context.stroke(line, with: .color(Theme.accent.opacity(0.85)), lineWidth: 1)
             }
+            return ShapeContents(area: area, line: line)
         }
         .frame(height: 28)
         .accessibilityHidden(true)

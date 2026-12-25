@@ -17,6 +17,8 @@ struct CPUView: View {
                 }
                 .frame(height: Theme.rowHeight)
             }
+            StatRow(label: "performance clock", value: Format.clock(megahertz: module.clocks?.performance))
+            StatRow(label: "efficiency clock", value: Format.clock(megahertz: module.clocks?.efficiency))
             StatRow(
                 label: "load",
                 value: (0..<3).map { Format.load(module.load?[$0]) }.joined(separator: "  ")

@@ -17,12 +17,13 @@ final class FakeModule: StatModule {
     let enabledByDefault: Bool
     var refreshes = 0
     var resets = 0
+    var missed = 0
     init(id: String = "fake", enabledByDefault: Bool = true) {
         self.id = id
         self.enabledByDefault = enabledByDefault
     }
     func refresh() { refreshes += 1 }
-    func reset() { resets += 1 }
+    func reset(missed: Int) { resets += 1; self.missed = missed }
     var view: AnyView { AnyView(EmptyView()) }
 }
 
@@ -103,6 +104,23 @@ final class FakeModule: StatModule {
         monitor.refresh()
         #expect(on.refreshes == 2)
         #expect(!monitor.isRunning)
+    }
+
+    @Test func stoppingPausesReadingsAndLeavesAGap() {
+        let module = FakeModule()
+        let monitor = Monitor(modules: [module], settings: Settings(store: MemoryStore()))
+        monitor.start()
+        monitor.start()
+        #expect(module.refreshes == 1)
+        monitor.stop()
+        #expect(!monitor.isRunning)
+        monitor.setEnabled(true, for: module)
+        #expect(module.refreshes == 1)
+        monitor.start()
+        defer { monitor.stop() }
+        #expect(module.refreshes == 2)
+        #expect(module.missed == 1)
+        #expect(Monitor.missedReadings(in: .seconds(61)) == 30)
     }
 
     @Test func turningAModuleOnStartsTheTimerAgain() {

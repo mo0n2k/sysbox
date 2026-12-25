@@ -1,7 +1,7 @@
 # Private API code goes here, and nowhere else
 
-Nothing in sysbox uses private or undocumented frameworks yet. Clock speeds,
-temperatures and power (phases 2 and 3) will need them.
+Clock speeds, GPU usage and temperatures need undocumented parts of macOS that any
+update can change.
 
 Rules:
 

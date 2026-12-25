@@ -98,4 +98,8 @@ import Testing
     var history = History(capacity: 3)
     [0.1, 0.2, nil, 0.4].forEach { history.append($0) }
     #expect(history.values == [0.2, nil, 0.4])
+    history.skip(2)
+    #expect(history.values == [0.4, nil, nil])
+    history.skip(1_000)
+    #expect(history.values == [nil, nil, nil])
 }

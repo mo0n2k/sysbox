@@ -28,8 +28,8 @@ final class RAMModule: StatModule {
         history.append(fraction)
     }
 
-    func reset() {
-        history.append(nil)
+    func reset(missed: Int) {
+        history.skip(missed)
     }
 
     var view: AnyView { AnyView(RAMView(module: self)) }

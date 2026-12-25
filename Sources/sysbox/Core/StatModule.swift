@@ -11,8 +11,9 @@ protocol StatModule: AnyObject {
 
     /// Read the hardware once. Only called while the module is on.
     func refresh()
-    /// Forget earlier readings, because sampling stopped for a while.
-    func reset()
+    /// Forget earlier readings, because sampling stopped. `missed` is how many
+    /// readings were skipped, for the gap in the graph.
+    func reset(missed: Int)
 
     var view: AnyView { get }
 }

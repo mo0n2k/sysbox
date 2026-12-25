@@ -4,7 +4,9 @@ enum ModuleRegistry {
     static func makeAll() -> [any StatModule] {
         [
             CPUModule(),
+            GPUModule(),
             RAMModule(),
+            TemperatureModule(),
         ]
     }
 }

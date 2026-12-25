@@ -11,4 +11,8 @@ struct History: Equatable {
         values.append(value)
         if values.count > capacity { values.removeFirst(values.count - capacity) }
     }
+
+    mutating func skip(_ readings: Int) {
+        for _ in 0..<min(max(readings, 0), capacity) { append(nil) }
+    }
 }

@@ -94,7 +94,7 @@ import Testing
         panel.update()
         #expect(panel.window.frame.height < before.height)
         #expect(panel.window.frame.maxY == before.maxY)
-        monitor.setEnabled(false, for: monitor.modules[0])
+        monitor.modules.forEach { monitor.setEnabled(false, for: $0) }
         panel.update()
         #expect(!panel.window.isVisible)
     }
