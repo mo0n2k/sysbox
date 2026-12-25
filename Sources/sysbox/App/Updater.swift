@@ -16,7 +16,7 @@ final class Updater: NSObject, @preconcurrency SPUStandardUserDriverDelegate {
     init?(bundle: Bundle = .main) {
         guard bundle.object(forInfoDictionaryKey: "SUFeedURL") != nil else { return nil }
         super.init()
-        controller = SPUStandardUpdaterController(startingUpdater: true, updaterDelegate: nil, userDriverDelegate: self)
+        controller = SPUStandardUpdaterController(startingUpdater: !AppLocation.isTemporary, updaterDelegate: nil, userDriverDelegate: self)
     }
 
     var checksAutomatically: Bool {

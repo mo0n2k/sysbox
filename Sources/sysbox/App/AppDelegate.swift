@@ -36,6 +36,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NotificationCenter.default.addObserver(
             self, selector: #selector(updateMonitor), name: NSWindow.didChangeOcclusionStateNotification, object: nil
         )
+        // After launching is done, because the window waits for an answer.
+        if AppLocation.isTemporary { DispatchQueue.main.async { AppLocation.offerMove() } }
     }
 
     private func openCustomizeWindow() {

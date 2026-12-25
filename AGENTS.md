@@ -28,7 +28,8 @@ Output goes to `.build`. Set `SYSBOX_BUILD_DIR` to put it somewhere else.
 
 ## Architecture
 
-- `App/`: launch, the desktop window, its placement, the menu bar menu, `Updater`, `LoginItem`
+- `App/`: launch, the desktop window, its placement, the menu bar menu, `Updater`, `LoginItem`,
+  `AppLocation` (offers to copy the app to Applications when it runs from a temporary place)
 - `Core/`: `StatModule` (the shared interface) and `StatElement` (one part of a
   module, such as its number, bar, graph or a row), `ModuleRegistry` (the one list
   of modules), `Monitor` (timer), `Settings`, `Format`, `History`

@@ -63,8 +63,14 @@ final class StatusMenu: NSObject, NSMenuDelegate {
             choices.autoenablesItems = false
             choices.addItem(NSMenuItem(title: "sysbox \(version)", action: nil, keyEquivalent: ""))
             choices.items[0].isEnabled = false
-            add("check for updates…", #selector(checkForUpdates), on: false, to: choices).isEnabled = updater.canCheck
-            add("check once a day", #selector(toggleUpdateChecks), on: updater.checksAutomatically, to: choices)
+            if AppLocation.isTemporary {
+                choices.addItem(NSMenuItem(title: "can't update from this folder", action: nil, keyEquivalent: ""))
+                choices.items[1].isEnabled = false
+                add("copy to Applications…", #selector(moveApp), on: false, to: choices)
+            } else {
+                add("check for updates…", #selector(checkForUpdates), on: false, to: choices).isEnabled = updater.canCheck
+                add("check once a day", #selector(toggleUpdateChecks), on: updater.checksAutomatically, to: choices)
+            }
             updates.submenu = choices
             menu.addItem(updates)
         }
@@ -84,6 +90,8 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     @objc private func customize() { openCustomize() }
 
     @objc private func checkForUpdates() { updater?.check() }
+
+    @objc private func moveApp() { AppLocation.offerMove() }
 
     @objc private func toggleUpdateChecks() { updater?.checksAutomatically.toggle() }
 

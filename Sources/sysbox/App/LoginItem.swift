@@ -19,6 +19,8 @@ enum LoginItem {
     static var state: State { State(SMAppService.mainApp.status) }
 
     static func toggle() {
+        // macOS would look for the app in a place that goes away. Turning it off still works.
+        if AppLocation.isTemporary, state != .on { return AppLocation.offerMove() }
         let service = SMAppService.mainApp
         if state == .needsApproval { return askForApproval() }
         do {
