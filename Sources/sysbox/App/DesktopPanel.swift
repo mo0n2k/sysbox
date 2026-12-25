@@ -8,11 +8,12 @@ final class DesktopPanel {
     private let settings: Settings
     private let monitor: Monitor
     private let content: DraggableHostingView
+    private var heights: [String: CGFloat] = [:]
 
     init(monitor: Monitor, settings: Settings) {
         self.monitor = monitor
         self.settings = settings
-        content = DraggableHostingView(rootView: PanelView(monitor: monitor))
+        content = DraggableHostingView(rootView: PanelView(columns: []))
         content.sizingOptions = [.intrinsicContentSize]
         window = NSPanel(
             contentRect: .zero,
@@ -43,7 +44,7 @@ final class DesktopPanel {
             window.orderOut(nil)
             return
         }
-        content.rootView = PanelView(monitor: monitor)
+        content.rootView = PanelView(columns: columns())
         content.layoutSubtreeIfNeeded()
         let size = content.fittingSize
         // The saved position is kept even when its screen is missing, so the panel
@@ -63,6 +64,28 @@ final class DesktopPanel {
         }
         move(to: frame)
         window.orderFrontRegardless()
+    }
+
+    /// One column, or as many as it takes to fit on the panel's screen.
+    private func columns() -> [[any StatModule]] {
+        let modules = monitor.enabledModules
+        let heights = modules.map(height)
+        var place = window.frame
+        if let saved = settings.panelTopLeft { place.origin = CGPoint(x: saved.x, y: saved.y - 100) }
+        place.size = CGSize(width: Theme.columnWidth, height: 100)
+        let screen = PanelPlacement.screen(for: place, screens: screens)
+        let room = (screen?.height ?? .infinity) - 2 * (PanelPlacement.margin + Theme.padding)
+        return ColumnLayout.split(heights: heights, spacing: Theme.moduleSpacing, limit: room)
+            .map { $0.map { modules[$0] } }
+    }
+
+    /// Measured once per module, because elements have fixed heights. A measuring view
+    /// keeps watching its module, so making new ones each time would add up.
+    private func height(of module: any StatModule) -> CGFloat {
+        if let known = heights[module.id] { return known }
+        let height = autoreleasepool { NSHostingView(rootView: ModuleView(module: module)).fittingSize.height }
+        heights[module.id] = height
+        return height
     }
 
     func setSnapping(_ on: Bool) {
@@ -96,7 +119,8 @@ final class DesktopPanel {
             frame.origin = spot.origin(size: frame.size, screen: screen)
         }
         saveTopLeft(of: frame)
-        if settings.snapsToEdges { move(to: frame) }
+        // Snaps, brings it fully on screen, or fits it to a screen of another size.
+        update()
     }
 
     private func saveTopLeft(of frame: CGRect) {

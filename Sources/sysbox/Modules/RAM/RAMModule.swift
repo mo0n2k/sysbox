@@ -31,6 +31,18 @@ final class RAMModule: StatModule {
     func reset(missed: Int) {
         history.skip(missed)
     }
+}
 
-    var view: AnyView { AnyView(RAMView(module: self)) }
+extension RAMModule {
+    var elements: [StatElement] {
+        [
+            StatElement("number") { StatHeader(label: "ram", value: Format.percent(self.fraction)) },
+            StatElement("bar") { ThinBar(fraction: self.fraction) },
+            StatElement("graph") { HistoryGraph(history: self.history) },
+            StatElement("used") { StatRow(label: "used", value: Format.gigabytes(self.used)) },
+            StatElement("total") { StatRow(label: "total", value: Format.gigabytes(self.total)) },
+            StatElement("pressure") { StatRow(label: "pressure", value: self.pressure?.label ?? Format.missing) },
+            StatElement("swap") { StatRow(label: "swap", value: Format.gigabytes(self.swap)) },
+        ]
+    }
 }

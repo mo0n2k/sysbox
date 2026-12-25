@@ -18,17 +18,21 @@ Output goes to `.build`. Set `SYSBOX_BUILD_DIR` to put it somewhere else.
 ## Architecture
 
 - `App/`: launch, the desktop window, its placement, the menu bar menu
-- `Core/`: `StatModule` (the shared interface), `ModuleRegistry` (the one list
+- `Core/`: `StatModule` (the shared interface) and `StatElement` (one part of a
+  module, such as its number, bar, graph or a row), `ModuleRegistry` (the one list
   of modules), `Monitor` (timer), `Settings`, `Format`, `History`
 - `UI/`: `Theme` and the shared pieces (header, row, bar, graph)
 - `Modules/<Name>/`: one folder per stat
 - `PrivateAPI/`: the only place for undocumented Apple APIs: `IOReport` (time in
   each performance state), `FrequencyTable` (what speed each state is), `SMC` and
-  `TemperatureKeys` (sensors)
+  `TemperatureKeys` (sensors), `PowerSensor`, `BatteryRegistry`
 
 `Monitor` calls `refresh()` on every enabled module every 1, 2, 5 or 10
 seconds, so rates must use the real time between readings. Each
 module holds its latest values and is `@Observable`, so its view redraws.
+Speeds from growing counters go through `ByteRates`, and values that rarely change
+or are slow to read through `SlowValue`.
+
 `AppDelegate` stops the monitor while the panel is fully covered, on another
 Space or the display sleeps. Nothing is read then, and graphs show a gap as long
 as the pause.
@@ -42,17 +46,19 @@ on an M4.
 
 1. `Modules/<Name>/<Name>Reader.swift`: reads the system. No UI, returns `nil` on failure.
 2. `<Name>Usage.swift`: calculations as plain functions on values, with tests.
-3. `<Name>Module.swift`: implements `StatModule` and holds the latest values.
-4. `<Name>View.swift`: built from the pieces in `UI/Components.swift`.
-5. Add it to `ModuleRegistry.makeAll()`.
+3. `<Name>Module.swift`: implements `StatModule`, holds the latest values and lists
+   its elements, built from the pieces in `UI/Components.swift`.
+4. Add it to `ModuleRegistry.makeAll()`.
 
 ## Rules
 
 - Never show a guessed number. A failed reading is `nil` and shows as `n/a`.
 - Modules that are off must not read anything.
-- Changing values must not change the panel's size.
+- Changing values must not change the panel's size. `DesktopPanel` measures each
+  module once and relies on that.
+- Never show the local IP address in tests, logs or screenshots.
 - No sudo, no helper tools.
-- Settings: one key per setting, read with a fallback. Never rename a key or a module `id`.
+- Settings: one key per setting, read with a fallback. Never rename a key, a module `id` or an element `id`.
 - Don't use `@State`. In the macOS 27 SDK it is a macro whose plugin ships only
   with Xcode, and sysbox must build with the Command Line Tools. Use an
   `@Observable` class, with `@Bindable` for bindings.

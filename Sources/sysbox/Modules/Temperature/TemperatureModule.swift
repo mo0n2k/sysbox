@@ -13,6 +13,17 @@ final class TemperatureModule: StatModule {
 
     func refresh() { reading = reader.read() }
     func reset(missed: Int) {}
+}
 
-    var view: AnyView { AnyView(TemperatureView(module: self)) }
+extension TemperatureModule {
+    var elements: [StatElement] {
+        [
+            StatElement("title") { StatHeader(label: "temperature", value: "") },
+            StatElement("cpu") { StatRow(label: "cpu", value: Format.temperature(self.reading.cpu)) },
+            StatElement("gpu") {
+                StatRow(label: "gpu", value: self.reading.isGPUAsleep ? "idle" : Format.temperature(self.reading.gpu))
+            },
+            StatElement("battery") { StatRow(label: "battery", value: Format.temperature(self.reading.battery)) },
+        ]
+    }
 }

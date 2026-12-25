@@ -96,6 +96,13 @@ private func states(_ pairs: KeyValuePairs<String, Int64>) -> [StateResidency.St
         #expect(TemperatureReader.average([]) == nil)
     }
 
+    @Test func sleepingSensorsAreNotMissingOnes() {
+        #expect(TemperatureReader.areAsleep([-4.5, 0.1]))
+        #expect(!TemperatureReader.areAsleep([-4.5, 40]))
+        #expect(!TemperatureReader.areAsleep([nil, 0.1]))
+        #expect(!TemperatureReader.areAsleep([]))
+    }
+
     @Test func battery() {
         #expect(TemperatureReader.batteryCelsius(3319) == 33.19)
         #expect(TemperatureReader.batteryCelsius(0) == nil)

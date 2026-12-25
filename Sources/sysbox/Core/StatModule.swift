@@ -15,5 +15,19 @@ protocol StatModule: AnyObject {
     /// readings were skipped, for the gap in the graph.
     func reset(missed: Int)
 
-    var view: AnyView { get }
+    /// The parts of this module, in their default order. The list never changes
+    /// while the app runs, and each part keeps a fixed height.
+    var elements: [StatElement] { get }
+}
+
+/// One part of a module, such as its number, bar, graph or a row.
+struct StatElement: Identifiable {
+    /// Unique within its module. Saved layouts will use it, so never rename it.
+    let id: String
+    let content: @MainActor () -> AnyView
+
+    init<Content: View>(_ id: String, @ViewBuilder content: @escaping @MainActor () -> Content) {
+        self.id = id
+        self.content = { AnyView(content()) }
+    }
 }

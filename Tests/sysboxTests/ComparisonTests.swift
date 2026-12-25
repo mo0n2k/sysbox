@@ -54,3 +54,32 @@ func printHardware() async throws {
         print("SYSBOX \(key) \(smc?.float(key).map { "\($0)" } ?? "missing")")
     }
 }
+
+/// Prints the phase 3 readings, averaged over a few seconds. Never prints the local address.
+@Test(.enabled(if: ProcessInfo.processInfo.environment["SYSBOX_COMPARE"] != nil))
+func printMoreReadings() async throws {
+    var battery = BatteryReader()
+    let network = NetworkReader()
+    let storage = StorageReader()
+    var netRates = ByteRates()
+    var diskRates = ByteRates()
+    let power = PowerSensor()
+    let processes = ProcessReader()
+    _ = netRates.update(network.counters())
+    _ = diskRates.update(storage.counters())
+    let before = processes.samples()
+    var watts: [Double] = []
+    for _ in 0..<10 {
+        try await Task.sleep(for: .seconds(1))
+        if let now = power.watts() { watts.append(now) }
+    }
+    print("SYSBOX battery \(battery.read())")
+    print("SYSBOX network \(network.counters() ?? [:]) \(String(describing: netRates.update(network.counters())))")
+    print("SYSBOX has a local address: \(network.localAddress() != nil)")
+    print("SYSBOX storage \(String(describing: storage.space())) \(String(describing: diskRates.update(storage.counters())))")
+    print("SYSBOX power \(watts.reduce(0, +) / Double(watts.count)) W average of \(watts.count)")
+    let usages = ProcessUsage.between(before, processes.samples(), seconds: 10)
+    for usage in ProcessUsage.top(5, of: usages, by: \.cpu) + ProcessUsage.top(5, of: usages, by: \.memory) {
+        print("SYSBOX pid \(usage.pid) \(processes.name(of: usage.pid) ?? "?") \(Format.coreShare(usage.cpu)) \(Double(usage.memory) / 1_048_576) MB")
+    }
+}

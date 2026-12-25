@@ -49,14 +49,23 @@ import Testing
     private func makePanel(_ store: MemoryStore) -> (DesktopPanel, Monitor, Settings) {
         let settings = Settings(store: store)
         let monitor = Monitor(modules: ModuleRegistry.makeAll(), settings: settings)
-        return (DesktopPanel(monitor: monitor, settings: settings), monitor, settings)
+        let panel = DesktopPanel(monitor: monitor, settings: settings)
+        // Tests must not show up on the desktop.
+        panel.window.alphaValue = 0
+        return (panel, monitor, settings)
     }
 
     @Test func newReadingsNeverChangeThePanelSize() async throws {
         let (panel, monitor, _) = makePanel(MemoryStore())
         defer { panel.window.orderOut(nil) }
+        // Every module on, so this also checks that a full panel fits the screen.
+        monitor.modules.forEach { monitor.setEnabled(true, for: $0) }
+        monitor.modules.lazy.compactMap { $0 as? NetworkModule }.first?.hidesAddress = true
+        panel.update()
+        let screen = try #require(NSScreen.screens.first).visibleFrame
+        #expect(screen.contains(panel.window.frame))
         let empty = panel.window.frame.size
-        #expect(empty.width == Theme.panelWidth)
+        #expect(empty.width >= Theme.columnWidth + 2 * Theme.padding)
         monitor.refresh()
         try await Task.sleep(for: .milliseconds(200))
         monitor.refresh()
@@ -130,7 +139,8 @@ import Testing
     }
 
     @Test func snappingFollowsTheSettingAndTheLock() async throws {
-        let store = MemoryStore()
+        let off = ["gpu", "temperature", "battery", "network"].map { ("module.\($0).enabled", false) }
+        let store = MemoryStore(Dictionary(uniqueKeysWithValues: off))
         let (panel, monitor, settings) = makePanel(store)
         defer { panel.window.orderOut(nil) }
         let screen = try #require(NSScreen.screens.first).visibleFrame

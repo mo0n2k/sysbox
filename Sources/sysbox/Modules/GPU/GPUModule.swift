@@ -25,6 +25,15 @@ final class GPUModule: StatModule {
         history.skip(missed)
         isFirst = true
     }
+}
 
-    var view: AnyView { AnyView(GPUView(module: self)) }
+extension GPUModule {
+    var elements: [StatElement] {
+        [
+            StatElement("number") { StatHeader(label: "gpu", value: Format.percent(self.reading?.usage)) },
+            StatElement("bar") { ThinBar(fraction: self.reading?.usage) },
+            StatElement("graph") { HistoryGraph(history: self.history) },
+            StatElement("clock") { StatRow(label: "clock", value: Format.clock(megahertz: self.reading?.megahertz)) },
+        ]
+    }
 }

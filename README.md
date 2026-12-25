@@ -3,8 +3,9 @@
 A small live system monitor that sits on your Mac's desktop, above the
 wallpaper and behind your windows. Inspired by Conky.
 
-> Early development. CPU, GPU, RAM and temperatures work now; see the [roadmap](ROADMAP.md) for
-> what comes next. This is not related to the Sysbox container runtime.
+> Early development. All the stats work; the settings window is next. See the
+> [roadmap](ROADMAP.md) for what comes next. This is not related to the Sysbox
+> container runtime.
 
 ## Screenshots
 
@@ -17,6 +18,14 @@ _Coming soon._
 - **GPU:** usage, clock speed, history
 - **RAM:** used, total, memory pressure, swap, history
 - **Temperature:** CPU, GPU and battery
+- **Battery:** percent, state, time left, health, cycles
+- **Network:** download and upload speed, totals, local IP address
+- **Storage:** used, free, read and write speed
+- **Power:** what the whole Mac is using, in watts
+- **System:** date, time, uptime, macOS version, chip
+- **Top processes:** your own processes using the most CPU and RAM
+- Storage, power, system and top processes start turned off; turn them on in
+  the menu. The panel uses more columns when it gets too tall for the screen.
 - Drag the panel anywhere. It remembers its position and shows on all Spaces.
 - From the menu bar icon: lock it in place (clicks pass through), snap it to the
   nearest corner or edge center, float it on top, turn modules on or off, quit
@@ -47,8 +56,8 @@ Run the tests with `scripts/test.sh`.
 
 ## Add a module
 
-1. Make a folder in `Sources/sysbox/Modules/` with a reader (collects data), a
-   module class that implements `StatModule`, and a SwiftUI view.
+1. Make a folder in `Sources/sysbox/Modules/` with a reader (collects data) and a
+   module class that implements `StatModule` and lists the parts it shows.
 2. Add the module to the list in `Sources/sysbox/Core/ModuleRegistry.swift`.
 
 The menu, the on/off setting and the refresh timer pick it up from there.
@@ -64,7 +73,22 @@ has no public way to read these, so sysbox uses undocumented ones:
 - **GPU usage** is the share of the refresh in which the GPU was running, at any
   speed. A low percentage at a low clock speed is very little work.
 - **CPU and GPU temperatures** are averages of several sensors in the chip.
-  Single spots can be hotter.
+  Single spots can be hotter. The GPU shows `idle` while it is switched off.
+- **Power** is the Mac's own reading of its total use, including the display.
+- **Battery health and cycles** come from the battery. Health is what a full
+  charge holds now against what the battery was designed for, so it can differ
+  by a percent or so from the figure in System Settings.
+
+Some other numbers need a word too:
+
+- **Time left** is macOS's own estimate, `n/a` while it is still working it out.
+- **Network** counts Wi-Fi and Ethernet only. VPN traffic goes through those, so
+  it is counted once. "Since boot" starts over if an adapter is unplugged.
+- **Storage** is the Mac's built-in drive. Free space includes what macOS can
+  clear when it needs room, as in Finder, and is checked once a minute.
+- **Top processes** leaves out the system's processes, because macOS only shows
+  those to an administrator. 100% is one CPU core, as in Activity Monitor. The
+  list is an average over about 5 seconds, or the refresh time if that is longer.
 
 Developed and checked on an M4. Other Apple silicon chips may show `n/a` for
 clock speeds or temperatures.

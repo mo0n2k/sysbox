@@ -25,11 +25,25 @@ struct StatRow: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            Text(label).foregroundStyle(Theme.dimText)
-            Spacer(minLength: 0)
-            Text(value)
+            Text(label).foregroundStyle(Theme.dimText).truncationMode(.tail)
+            Spacer(minLength: 8)
+            Text(value).layoutPriority(1)
         }
         .lineLimit(1)
+        .frame(height: Theme.rowHeight)
+    }
+}
+
+struct CoreGroupRow: View {
+    let group: CoreGroup
+
+    var body: some View {
+        HStack(spacing: 0) {
+            Text(group.label).foregroundStyle(Theme.dimText)
+            Spacer(minLength: 0)
+            CoreBars(cores: group.cores)
+            Text(Format.percent(group.average)).frame(width: 40, alignment: .trailing)
+        }
         .frame(height: Theme.rowHeight)
     }
 }
@@ -79,9 +93,10 @@ struct CoreBars: View {
     }
 }
 
-/// A 0...1 line graph. The newest reading is on the right; gaps stay empty.
+/// A line graph from 0 to `top`. The newest reading is on the right; gaps stay empty.
 struct HistoryGraph: View {
     let history: History
+    var top: Double = 1
 
     var body: some View {
         ShapeDrawing { size in
@@ -93,7 +108,7 @@ struct HistoryGraph: View {
                     runs.append([])
                     continue
                 }
-                let y = 0.5 + (size.height - 1) * (1 - min(max(value, 0), 1))
+                let y = 0.5 + (size.height - 1) * (1 - min(max(value / top, 0), 1))
                 runs[runs.count - 1].append(CGPoint(x: start + CGFloat(index) * step, y: y))
             }
             let line = CGMutablePath()

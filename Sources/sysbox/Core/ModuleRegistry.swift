@@ -7,6 +7,12 @@ enum ModuleRegistry {
             GPUModule(),
             RAMModule(),
             TemperatureModule(),
+            BatteryModule(),
+            NetworkModule(),
+            StorageModule(),
+            PowerModule(),
+            SystemModule(),
+            ProcessesModule(),
         ]
     }
 }

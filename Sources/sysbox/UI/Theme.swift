@@ -13,7 +13,8 @@ enum Theme {
     static let font = Font.system(size: 11, design: .monospaced)
     static let headerFont = Font.system(size: 13, weight: .medium, design: .monospaced)
 
-    static let panelWidth: CGFloat = 250
+    static let columnWidth: CGFloat = 214
+    static let columnSpacing: CGFloat = 32
     static let padding: CGFloat = 18
     static let cornerRadius: CGFloat = 10
     static let moduleSpacing: CGFloat = 24

@@ -45,6 +45,27 @@ final class CPUModule: StatModule {
         usage = nil
         history.skip(missed)
     }
+}
 
-    var view: AnyView { AnyView(CPUView(module: self)) }
+extension CPUModule {
+    var elements: [StatElement] {
+        [
+            StatElement("number") { StatHeader(label: "cpu", value: Format.percent(self.usage?.total)) },
+            StatElement("bar") { ThinBar(fraction: self.usage?.total) },
+            StatElement("graph") { HistoryGraph(history: self.history) },
+            StatElement("cores") {
+                VStack(spacing: Theme.rowSpacing) {
+                    ForEach(self.groups, id: \.label) { CoreGroupRow(group: $0) }
+                }
+            },
+            StatElement("performanceClock") { StatRow(label: "performance clock", value: Format.clock(megahertz: self.clocks?.performance)) },
+            StatElement("efficiencyClock") { StatRow(label: "efficiency clock", value: Format.clock(megahertz: self.clocks?.efficiency)) },
+            StatElement("load") {
+                StatRow(
+                    label: "load",
+                    value: (0..<3).map { Format.load(self.load?[$0]) }.joined(separator: "  ")
+                )
+            },
+        ]
+    }
 }

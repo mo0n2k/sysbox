@@ -24,7 +24,7 @@ final class FakeModule: StatModule {
     }
     func refresh() { refreshes += 1 }
     func reset(missed: Int) { resets += 1; self.missed = missed }
-    var view: AnyView { AnyView(EmptyView()) }
+    var elements: [StatElement] { [] }
 }
 
 @MainActor
