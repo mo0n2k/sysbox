@@ -10,7 +10,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         let panel = DesktopPanel(monitor: monitor, settings: settings)
         self.panel = panel
-        menu = StatusMenu(settings: settings, monitor: monitor) { panel.update() }
+        menu = StatusMenu(settings: settings, monitor: monitor, panel: panel)
         monitor.start()
 
         let workspace = NSWorkspace.shared.notificationCenter

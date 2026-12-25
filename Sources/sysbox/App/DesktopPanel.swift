@@ -27,7 +27,7 @@ final class DesktopPanel {
         window.hidesOnDeactivate = false
         window.isReleasedWhenClosed = false
         window.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle, .fullScreenNone]
-        content.onDragEnd = { [weak self] in self?.savePosition() }
+        content.onDragEnd = { [weak self] in self?.dragEnded() }
         update()
     }
 
@@ -48,17 +48,59 @@ final class DesktopPanel {
         let size = content.fittingSize
         // The saved position is kept even when its screen is missing, so the panel
         // goes back there once the screen returns.
-        let origin = PanelPlacement.origin(
+        var frame = CGRect(origin: .zero, size: size)
+        frame.origin = PanelPlacement.origin(
             savedTopLeft: settings.panelTopLeft,
             size: size,
-            screens: NSScreen.screens.map(\.visibleFrame)
+            screens: screens
         )
-        window.setFrame(CGRect(origin: origin, size: size), display: true)
+        if settings.snapsToEdges, let screen = PanelPlacement.screen(for: frame, screens: screens) {
+            // A locked panel stays where it is until it is unlocked.
+            if settings.snapSpot == nil, !settings.isLocked {
+                settings.snapSpot = .nearest(to: frame, screen: screen)
+            }
+            if let spot = settings.snapSpot { frame.origin = spot.origin(size: size, screen: screen) }
+        }
+        move(to: frame)
         window.orderFrontRegardless()
     }
 
-    private func savePosition() {
-        settings.panelTopLeft = CGPoint(x: window.frame.minX, y: window.frame.maxY)
+    func setSnapping(_ on: Bool) {
+        if window.isVisible { saveTopLeft(of: window.frame) }
+        settings.snapsToEdges = on
+        settings.snapSpot = nil
+        update()
+    }
+
+    private var screens: [CGRect] { NSScreen.screens.map(\.visibleFrame) }
+
+    private func move(to frame: CGRect) {
+        let glides = window.isVisible && window.frame.size == frame.size && window.frame != frame
+            && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        guard glides else {
+            window.setFrame(frame, display: true)
+            return
+        }
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = 0.18
+            context.timingFunction = CAMediaTimingFunction(name: .easeOut)
+            window.animator().setFrame(frame, display: true)
+        }
+    }
+
+    private func dragEnded() {
+        var frame = window.frame
+        if settings.snapsToEdges, let screen = PanelPlacement.screen(for: frame, screens: screens) {
+            let spot = SnapSpot.nearest(to: frame, screen: screen)
+            settings.snapSpot = spot
+            frame.origin = spot.origin(size: frame.size, screen: screen)
+        }
+        saveTopLeft(of: frame)
+        if settings.snapsToEdges { move(to: frame) }
+    }
+
+    private func saveTopLeft(of frame: CGRect) {
+        settings.panelTopLeft = CGPoint(x: frame.minX, y: frame.maxY)
     }
 }
 

@@ -6,12 +6,12 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
     private let settings: Settings
     private let monitor: Monitor
-    private let onChange: () -> Void
+    private let panel: DesktopPanel
 
-    init(settings: Settings, monitor: Monitor, onChange: @escaping () -> Void) {
+    init(settings: Settings, monitor: Monitor, panel: DesktopPanel) {
         self.settings = settings
         self.monitor = monitor
-        self.onChange = onChange
+        self.panel = panel
         super.init()
         item.button?.image = NSImage(systemSymbolName: "waveform.path.ecg", accessibilityDescription: "sysbox")
         let menu = NSMenu()
@@ -22,6 +22,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
         add("lock in place", #selector(toggleLock), on: settings.isLocked, to: menu)
+        add("snap to edges", #selector(toggleSnap), on: settings.snapsToEdges, to: menu)
         add("float on top", #selector(toggleFloat), on: settings.floatsOnTop, to: menu)
         menu.addItem(.separator())
         for (index, module) in monitor.modules.enumerated() {
@@ -42,17 +43,21 @@ final class StatusMenu: NSObject, NSMenuDelegate {
 
     @objc private func toggleLock() {
         settings.isLocked.toggle()
-        onChange()
+        panel.update()
+    }
+
+    @objc private func toggleSnap() {
+        panel.setSnapping(!settings.snapsToEdges)
     }
 
     @objc private func toggleFloat() {
         settings.floatsOnTop.toggle()
-        onChange()
+        panel.update()
     }
 
     @objc private func toggleModule(_ sender: NSMenuItem) {
         let module = monitor.modules[sender.tag]
         monitor.setEnabled(!settings.isEnabled(module), for: module)
-        onChange()
+        panel.update()
     }
 }

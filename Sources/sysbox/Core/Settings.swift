@@ -28,6 +28,17 @@ final class Settings {
         set { store.set(newValue, forKey: "panel.floatOnTop") }
     }
 
+    var snapsToEdges: Bool {
+        get { bool("panel.snapToEdges", default: false) }
+        set { store.set(newValue, forKey: "panel.snapToEdges") }
+    }
+
+    /// Where the panel is snapped. `nil` until it has snapped somewhere.
+    var snapSpot: SnapSpot? {
+        get { (store.object(forKey: "panel.snapSpot") as? String).flatMap(SnapSpot.init) }
+        set { store.set(newValue?.rawValue, forKey: "panel.snapSpot") }
+    }
+
     /// Top-left corner, so the panel grows downward when modules are added.
     var panelTopLeft: CGPoint? {
         get {

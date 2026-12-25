@@ -15,8 +15,8 @@ _Coming soon._
 - **CPU:** total, each performance and efficiency core, load average, history
 - **RAM:** used, total, memory pressure, swap, history
 - Drag the panel anywhere. It remembers its position and shows on all Spaces.
-- From the menu bar icon: lock it in place (clicks pass through), float it on
-  top, turn modules on or off, quit
+- From the menu bar icon: lock it in place (clicks pass through), snap it to the
+  nearest corner or edge center, float it on top, turn modules on or off, quit
 - Refreshes every 2 seconds and pauses while the display sleeps
 - Follows the system's Reduce Transparency setting
 - Never needs an admin password. A stat that can't be read shows `n/a`.

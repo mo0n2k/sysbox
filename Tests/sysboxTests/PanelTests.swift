@@ -119,5 +119,45 @@ import Testing
         view.mouseUp(with: try event(.leftMouseUp, 20, 40))
         #expect(panel.window.frame.origin == CGPoint(x: start.x - 30, y: start.y - 10))
         #expect(settings.panelTopLeft == CGPoint(x: panel.window.frame.minX, y: panel.window.frame.maxY))
+
+        // The panel starts at the top right, so a small drag snaps back there.
+        settings.snapsToEdges = true
+        view.mouseDown(with: try event(.leftMouseDown, 50, 50))
+        view.mouseDragged(with: try event(.leftMouseDragged, 40, 45))
+        view.mouseUp(with: try event(.leftMouseUp, 40, 45))
+        #expect(settings.snapSpot == .topRight)
+        #expect(settings.panelTopLeft == CGPoint(x: start.x, y: start.y + panel.window.frame.height))
+    }
+
+    @Test func snappingFollowsTheSettingAndTheLock() async throws {
+        let store = MemoryStore()
+        let (panel, monitor, settings) = makePanel(store)
+        defer { panel.window.orderOut(nil) }
+        let screen = try #require(NSScreen.screens.first).visibleFrame
+        func expected(_ spot: SnapSpot) -> CGPoint { spot.origin(size: panel.window.frame.size, screen: screen) }
+
+        settings.isLocked = true
+        let start = CGPoint(x: screen.minX + 60, y: screen.minY + 70 + panel.window.frame.height)
+        settings.panelTopLeft = start
+        panel.update()
+        try await Task.sleep(for: .milliseconds(400))
+        panel.setSnapping(true)
+        #expect(settings.snapSpot == nil)
+        #expect(CGPoint(x: panel.window.frame.minX, y: panel.window.frame.maxY) == start)
+
+        settings.isLocked = false
+        panel.update()
+        try await Task.sleep(for: .milliseconds(400))
+        #expect(settings.snapSpot == .bottomLeft)
+        #expect(panel.window.frame.origin == expected(.bottomLeft))
+
+        monitor.setEnabled(false, for: monitor.modules[0])
+        panel.update()
+        #expect(panel.window.frame.origin == expected(.bottomLeft))
+
+        let snapped = panel.window.frame
+        panel.setSnapping(false)
+        #expect(panel.window.frame == snapped)
+        #expect(settings.snapSpot == nil)
     }
 }
