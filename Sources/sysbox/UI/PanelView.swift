@@ -23,26 +23,52 @@ struct PanelBlock: Identifiable {
     }
 }
 
+/// The sizes of a whole panel, or of separate panels side by side.
+struct PanelMetrics {
+    let theme: Theme
+    let isSeparate: Bool
+
+    private var innerPadding: CGFloat { isSeparate ? theme.padding : 0 }
+    var outerPadding: CGFloat { isSeparate ? 0 : theme.padding }
+    var columnWidth: CGFloat { theme.columnWidth + 2 * innerPadding }
+    var columnSpacing: CGFloat { isSeparate ? PanelPlacement.gap : theme.columnSpacing }
+    var blockSpacing: CGFloat { isSeparate ? PanelPlacement.gap : theme.moduleSpacing }
+
+    func height(_ block: PanelBlock) -> CGFloat { block.height(theme) + 2 * innerPadding }
+
+    func size(of columns: [[PanelBlock]]) -> CGSize {
+        let heights = columns.map { $0.reduce(0) { $0 + height($1) } + blockSpacing * CGFloat($0.count - 1) }
+        let count = CGFloat(columns.count)
+        return CGSize(
+            width: columnWidth * count + columnSpacing * max(count - 1, 0) + 2 * outerPadding,
+            height: (heights.max() ?? 0) + 2 * outerPadding
+        )
+    }
+}
+
 struct PanelView: View {
     var columns: [[PanelBlock]] = []
     var display = DisplayOptions()
     var theme = Theme()
+    /// Draws each module as a panel of its own, for the customize window.
+    var isSeparate = false
     /// Set in the customize window, where every part can be dragged.
     var customizer: Customizer?
 
     var body: some View {
-        HStack(alignment: .top, spacing: theme.columnSpacing) {
+        let metrics = PanelMetrics(theme: theme, isSeparate: isSeparate)
+        HStack(alignment: .top, spacing: metrics.columnSpacing) {
             ForEach(columns.indices, id: \.self) { index in
-                VStack(alignment: .leading, spacing: theme.moduleSpacing) {
+                VStack(alignment: .leading, spacing: metrics.blockSpacing) {
                     ForEach(columns[index]) { block in
-                        if let customizer {
-                            BlockView(block: block, customizer: customizer).editable(block, customizer)
+                        if isSeparate {
+                            view(of: block).padding(theme.padding).background(PanelBackground(theme: theme))
                         } else {
-                            BlockView(block: block)
+                            view(of: block)
                         }
                     }
                 }
-                .frame(width: theme.columnWidth)
+                .frame(width: metrics.columnWidth)
             }
         }
         .font(theme.font)
@@ -50,9 +76,18 @@ struct PanelView: View {
         .modifier(Outline(color: theme.needsOutline ? theme.outline : nil))
         .environment(\.display, display)
         .environment(\.theme, theme)
-        .padding(theme.padding)
-        .background(PanelBackground(theme: theme))
+        .padding(metrics.outerPadding)
+        .background { if !isSeparate { PanelBackground(theme: theme) } }
         .fixedSize()
+    }
+
+    @ViewBuilder
+    private func view(of block: PanelBlock) -> some View {
+        if let customizer {
+            BlockView(block: block, customizer: customizer).editable(block, customizer)
+        } else {
+            BlockView(block: block)
+        }
     }
 }
 

@@ -2,7 +2,7 @@ import Foundation
 import Observation
 
 /// Owns the modules and the refresh timer. Modules that are off are never read,
-/// and nothing is read while the panel can't be seen.
+/// and neither are modules that can't be seen.
 @MainActor
 @Observable
 final class Monitor {
@@ -15,9 +15,9 @@ final class Monitor {
 
     @ObservationIgnored private let settings: Settings
     @ObservationIgnored private var timer: Timer?
-    /// True between `start` and `stop`, even while no module needs the timer.
-    @ObservationIgnored private var isActive = false
-    @ObservationIgnored private var stoppedAt: ContinuousClock.Instant?
+    /// Modules whose panel can be seen, whether they are on or not.
+    @ObservationIgnored private var visibleIDs: Set<String> = []
+    @ObservationIgnored private var hiddenSince: [String: ContinuousClock.Instant] = [:]
 
     init(modules: [any StatModule], settings: Settings) {
         self.modules = modules
@@ -37,7 +37,7 @@ final class Monitor {
         } else {
             enabledIDs.remove(module.id)
         }
-        if isActive { schedule() }
+        updateTimer(reading: enabled ? [module.id] : [])
     }
 
     /// Also clears the graphs, because their points would no longer be evenly spaced in time.
@@ -45,48 +45,57 @@ final class Monitor {
         settings.refreshSeconds = seconds
         interval = TimeInterval(settings.refreshSeconds)
         modules.forEach { $0.reset(missed: .max) }
-        if isActive { schedule() }
+        updateTimer(reading: visibleIDs)
     }
 
-    func start() {
-        guard !isActive else { return }
-        isActive = true
-        if let stoppedAt {
+    func start() { show(Set(modules.map(\.id))) }
+    func stop() { show([]) }
+
+    /// Reads only these modules from now on.
+    func show(_ ids: Set<String>) {
+        guard ids != visibleIDs else { return }
+        let new = ids.subtracting(visibleIDs)
+        for id in visibleIDs.subtracting(ids) { hiddenSince[id] = .now }
+        visibleIDs = ids
+        for module in modules where new.contains(module.id) {
+            guard let since = hiddenSince.removeValue(forKey: module.id) else { continue }
             // The last readings are too old to compare with.
-            let missed = Self.missedReadings(in: stoppedAt.duration(to: .now), interval: interval)
-            modules.forEach { $0.reset(missed: missed) }
+            module.reset(missed: Self.missedReadings(in: since.duration(to: .now), interval: interval))
         }
-        schedule()
+        updateTimer(reading: new)
     }
 
-    func stop() {
-        guard isActive else { return }
-        isActive = false
-        stoppedAt = .now
-        cancelTimer()
-    }
-
+    /// Reads every module that is on, seen or not.
     func refresh() {
         enabledModules.forEach { $0.refresh() }
+    }
+
+    private func refresh(_ ids: Set<String>) {
+        for module in modules where enabledIDs.contains(module.id) && ids.contains(module.id) { module.refresh() }
     }
 
     static func missedReadings(in pause: Duration, interval: TimeInterval) -> Int {
         max(1, Int(min(pause / .seconds(interval), 1_000_000)))
     }
 
-    private func cancelTimer() {
+    /// Reads `ids` now and again soon, because rates need two readings.
+    private func updateTimer(reading ids: Set<String>) {
+        guard !enabledIDs.isDisjoint(with: visibleIDs) else {
+            timer?.invalidate()
+            timer = nil
+            return
+        }
+        let ids = ids.intersection(visibleIDs).intersection(enabledIDs)
+        guard timer == nil || !ids.isEmpty else { return }
         timer?.invalidate()
-        timer = nil
-    }
-
-    private func schedule() {
-        cancelTimer()
-        guard !enabledIDs.isEmpty else { return }
-        refresh()
+        refresh(ids)
         let timer = Timer(
             fire: Date(timeIntervalSinceNow: Self.firstInterval), interval: interval, repeats: true
         ) { [weak self] _ in
-            MainActor.assumeIsolated { self?.refresh() }
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.refresh(self.visibleIDs)
+            }
         }
         // A generous tolerance lets macOS wake up once for several apps.
         timer.tolerance = interval * 0.2

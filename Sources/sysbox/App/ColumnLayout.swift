@@ -2,11 +2,12 @@ import CoreGraphics
 
 enum ColumnLayout {
     /// Splits modules into columns, in order. Uses the fewest columns that fit in
-    /// `limit`, and among those the split with the shortest panel. Of equal splits, the first column is fullest.
-    static func split(heights: [CGFloat], spacing: CGFloat, limit: CGFloat) -> [[Int]] {
+    /// `limit`, but at least `atLeast` and at most `atMost`, and among those the split with the shortest panel. Of equal splits, the first column is fullest.
+    static func split(heights: [CGFloat], spacing: CGFloat, limit: CGFloat, atLeast: Int = 1, atMost: Int = .max) -> [[Int]] {
         guard !heights.isEmpty else { return [] }
+        let most = min(max(atMost, 1), heights.count)
         var best = [Array(heights.indices)]
-        for count in 1...heights.count {
+        for count in min(max(atLeast, 1), most)...most {
             best = shortest(heights: heights, spacing: spacing, count: count)
             if tallest(best, heights, spacing) <= limit { break }
         }

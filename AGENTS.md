@@ -27,13 +27,13 @@ Output goes to `.build`. Set `SYSBOX_BUILD_DIR` to put it somewhere else.
   of modules), `Monitor` (timer), `Settings`, `Format`, `History`
 - `Customize/`: the customize window. `Customizer` makes every change to the panel's
   content, also from the menu, so that it applies at once and can be undone
-- `UI/`: `Theme` and the shared pieces (header, row, bar, graph)
+- `UI/`: `Theme`, the panel's background, and the shared pieces (header, row, bar, graph)
 - `Modules/<Name>/`: one folder per stat
 - `PrivateAPI/`: the only place for undocumented Apple APIs: `IOReport` (time in
   each performance state), `FrequencyTable` (what speed each state is), `SMC` and
   `TemperatureKeys` (sensors), `PowerSensor`, `BatteryRegistry`
 
-`Monitor` calls `refresh()` on every enabled module every 1, 2, 5 or 10
+`Monitor` calls `refresh()` on every module that is on and visible every 1, 2, 5 or 10
 seconds, so rates must use the real time between readings. Each
 module holds its latest values and is `@Observable`, so its view redraws.
 Speeds from growing counters go through `ByteRates`, and values that rarely change
@@ -67,6 +67,8 @@ values on one line (`PairRow`). Its text always has the same length.
 - Changing values must not change the panel's size. Each element's `kind` gives its
   height, and `ThemeViewTests` checks that against the real view in many themes.
 - The look comes from the `theme` in the environment, never from fixed numbers.
+- `DesktopPanel` shows one `PanelWindow`, or one per module. `CoverCheck` looks at each,
+  and `Monitor.show` reads only the modules whose panel can be seen.
 - Theme files are untrusted: `Theme(dictionary:)` ignores bad values and limits the rest.
 - Never show the local IP address in tests, logs or screenshots.
 - The saved layout lists removed elements too, so that an element added by a newer

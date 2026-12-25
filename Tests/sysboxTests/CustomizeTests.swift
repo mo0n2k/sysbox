@@ -383,6 +383,54 @@ import Testing
         try snapshot(panel.window, "SYSBOX_SNAPSHOT_PAIRS")
     }
 
+    @Test func separatePanelsKeepTheirPlacesAndNeverOverlap() throws {
+        defer {
+            customizer.change { $0.arrangement.isSeparate = false }
+            panel.window.orderOut(nil)
+        }
+        let settings = Settings(store: store)
+        settings.snapsToEdges = true
+        for index in monitor.modules.indices { customizer.setShown(PanelPart(module: monitor.modules[index].id), true) }
+        customizer.change { $0.arrangement.isSeparate = true }
+        #expect(!panel.window.isVisible)
+        #expect(panel.windows.count == 10)
+        #expect(panel.windows.allSatisfy { $0.modules.count == 1 && $0.window.alphaValue == 0 })
+        func overlaps() -> Bool {
+            let frames = panel.windows.map(\.window.frame)
+            return frames.indices.contains { a in frames.indices.contains { $0 > a && frames[$0].insetBy(dx: 1, dy: 1).intersects(frames[a]) } }
+        }
+        #expect(!overlaps())
+        let places = monitor.modules.map { settings.topLeft(of: $0.id) }
+        #expect(!places.contains(nil))
+
+        customizer.undo()
+        #expect(panel.window.isVisible)
+        #expect(panel.windows.count == 1)
+        customizer.redo()
+        #expect(monitor.modules.map { settings.topLeft(of: $0.id) } == places)
+
+        customizer.setShown(PanelPart(module: "gpu"), false)
+        #expect(panel.windows.count == 9)
+        #expect(settings.setup(for: monitor.modules) == customizer.setup)
+    }
+
+    @Test func readyMadeLayoutsUseRealElementsAndKeepTheModules() {
+        defer { panel.window.orderOut(nil) }
+        for (module, elements) in LayoutPreset.compact {
+            let known = monitor.modules.first { $0.id == module }?.elements.map(\.id) ?? []
+            #expect(Set(elements).isSubset(of: known), "\(module)")
+        }
+        let start = customizer.setup
+        for preset in LayoutPreset.all {
+            customizer.change(preset.apply)
+            #expect(customizer.setup.modules.map(\.id) == start.modules.map(\.id))
+            #expect(customizer.setup.modules.map(\.isOn) == start.modules.map(\.isOn))
+            #expect(customizer.setup.modules.allSatisfy { !$0.shown.isEmpty })
+            #expect(panel.window.frame.size == customizer.panelSize, "\(preset.id)")
+        }
+        #expect(panel.columns.count > 2)
+    }
+
     @Test func themesApplySaveAndUndo() throws {
         defer { panel.window.orderOut(nil) }
         let start = customizer.setup
@@ -499,6 +547,29 @@ import Testing
             try await Task.sleep(for: .milliseconds(100))
         }
         try snapshot(window, "SYSBOX_SNAPSHOT_LOOK")
+    }
+
+    /// SYSBOX_SNAPSHOT_LAYOUT saves the layout tab with separate panels.
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["SYSBOX_SNAPSHOT_LAYOUT"] != nil))
+    func renderLayoutTab() async throws {
+        customizer.section = .layout
+        customizer.change(LayoutPreset.all[2].apply)
+        customizer.change { $0.arrangement = PanelSetup.Arrangement(columns: 2, isSeparate: true) }
+        monitor.modules.lazy.compactMap { $0 as? NetworkModule }.first?.hidesAddress = true
+        let window = CustomizeWindow(customizer: customizer)
+        window.alphaValue = 0
+        window.ignoresMouseEvents = true
+        window.orderBack(nil)
+        defer {
+            window.close()
+            customizer.change { $0.arrangement.isSeparate = false }
+            panel.window.orderOut(nil)
+        }
+        for _ in 0..<10 {
+            monitor.refresh()
+            try await Task.sleep(for: .milliseconds(100))
+        }
+        try snapshot(window, "SYSBOX_SNAPSHOT_LAYOUT")
     }
 
     private func snapshot(_ window: NSWindow, _ variable: String) throws {

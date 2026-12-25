@@ -31,10 +31,22 @@ struct PanelSetup: Equatable {
         }
     }
 
+    struct Arrangement: Equatable {
+        /// 0 uses as few columns as fit, and `columnPerModule` one for each module.
+        static let columnChoices = [0, 1, 2, 3, 4, columnPerModule]
+        static let columnPerModule = 99
+
+        /// At least this many columns, if the screen is wide enough.
+        var columns = 0
+        /// Each module has a panel of its own.
+        var isSeparate = false
+    }
+
     /// Every module, in panel order. Modules that are off keep their place and parts.
     var modules: [Module]
     var display = DisplayOptions()
     var theme = Theme()
+    var arrangement = Arrangement()
     var refreshSeconds = 2
 
     var on: [Module] { modules.filter(\.isOn) }

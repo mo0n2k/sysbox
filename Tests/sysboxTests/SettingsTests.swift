@@ -73,6 +73,44 @@ final class FakeModule: StatModule {
         #expect(settings.isLocked)
     }
 
+    /// Settings from before phase 5 have none of these keys, and later ones may be damaged.
+    @Test func olderAndDamagedLooksFallBack() {
+        let old = Settings(store: MemoryStore(["panel.locked": true, "panel.topLeft": [10.0, 20.0]]))
+        #expect(old.theme == Theme())
+        #expect(old.arrangement == PanelSetup.Arrangement())
+        #expect(old.savedThemes.isEmpty)
+        #expect(old.panelTopLeft == CGPoint(x: 10, y: 20))
+
+        let damaged = Settings(store: MemoryStore([
+            "theme.v1": ["opacity": "x", "textSize": 1e9, "accentColor": 7], "themes.saved.v1": [3, ["name": 4], ["name": "ok"]],
+            "panel.columns": 50, "panel.separate": "yes", "module.cpu.topLeft": [Double.infinity, 0], "panel.locked": true,
+        ]))
+        #expect(damaged.theme == Theme(textSize: 18))
+        #expect(damaged.savedThemes == [NamedTheme(name: "ok", theme: Theme())])
+        #expect(damaged.arrangement == PanelSetup.Arrangement())
+        #expect(damaged.topLeft(of: "cpu") == nil)
+        #expect(damaged.isLocked)
+    }
+
+    @Test func onlyVisibleModulesAreRead() {
+        let modules = [FakeModule(id: "a"), FakeModule(id: "b"), FakeModule(id: "c", enabledByDefault: false)]
+        let monitor = Monitor(modules: modules, settings: Settings(store: MemoryStore()))
+        monitor.show(["a", "c"])
+        #expect(modules.map(\.refreshes) == [1, 0, 0])
+        monitor.show(["a", "b"])
+        #expect(modules.map(\.refreshes) == [1, 1, 0])
+        #expect(modules.map(\.resets) == [0, 0, 0])
+        monitor.show(["b"])
+        #expect(monitor.isRunning)
+        monitor.show(["a", "b"])
+        #expect(modules.map(\.refreshes) == [2, 1, 0])
+        #expect(modules.map(\.resets) == [1, 0, 0])
+        monitor.show(["c"])
+        #expect(!monitor.isRunning)
+        monitor.show([])
+        #expect(!monitor.isRunning)
+    }
+
     @Test func unknownKeysAreKept() {
         let store = MemoryStore(["theme.fromTheFuture": "blue", "module.later.enabled": false])
         let settings = Settings(store: store)

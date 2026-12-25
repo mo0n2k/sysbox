@@ -21,6 +21,8 @@ struct CustomizeView: View {
                     DisplayChoices(customizer: customizer).padding(16)
                 case .look:
                     LookChoices(customizer: customizer)
+                case .layout:
+                    LayoutChoices(customizer: customizer)
                 }
             }
             .frame(width: 300)
@@ -168,7 +170,7 @@ private struct Toolbar: View {
         ) {
             Button("Reset", role: .destructive) { customizer.reset() }
         } message: {
-            Text("This resets the stats, their order, the look, units, refresh rate and graph length. Saved themes stay. You can undo it while sysbox is running.")
+            Text("This resets the stats, their order, the look and layout, units, refresh rate and graph length. Saved themes stay. You can undo it while sysbox is running.")
         }
     }
 
@@ -199,7 +201,10 @@ private struct Preview: View {
                         .overlay(Text("drag something here").font(Theme.standard.font).foregroundStyle(Theme.standard.dimText))
                         .frame(width: size.width, height: size.height)
                 } else {
-                    PanelView(columns: customizer.columns, display: customizer.setup.display, theme: customizer.setup.theme, customizer: customizer)
+                    PanelView(
+                        columns: customizer.columns, display: customizer.setup.display, theme: customizer.setup.theme,
+                        isSeparate: customizer.setup.arrangement.isSeparate, customizer: customizer
+                    )
                 }
             }
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(CustomizeView.space)) } action: { frame in

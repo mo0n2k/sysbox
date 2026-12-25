@@ -32,6 +32,8 @@ _Coming soon._
 - **Look:** the "look" tab has ready-made themes, solid, see-through, frosted or no
   background, colors, fonts, text size, spacing and width. Save your own themes, or
   share them as small JSON files.
+- **Layout:** one panel with as many columns as you like, or a panel for each stat
+  that you place on its own. Ready-made layouts: everything, compact, graphs and wide.
 - **Side by side:** values that belong together also fit on one line, such as
   `41.0 KB/s up / 2.14 MB/s down`. Pick "up / down" and the like in the customize
   window.

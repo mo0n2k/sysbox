@@ -1,66 +1,80 @@
 import AppKit
-import SwiftUI
 
-/// The borderless window on the desktop.
+/// Everything on the desktop: one panel, or one for each module.
 @MainActor
 final class DesktopPanel {
-    let window: NSPanel
     private let settings: Settings
     private let monitor: Monitor
-    private let content: DraggableHostingView
-    /// What the panel shows. Empty while every module is off.
+    private lazy var combined = PanelWindow { [weak self] in self?.combinedDragEnded() }
+    private var separate: [String: PanelWindow] = [:]
+    /// The modules as columns, in order. Empty while every module is off.
     private(set) var columns: [[PanelBlock]] = []
     var onUpdate: (() -> Void)?
+
+    /// The window of the single panel.
+    var window: NSPanel { combined.window }
+
+    /// Which modules each window on the desktop shows.
+    var windows: [(window: NSPanel, modules: Set<String>)] {
+        if !separate.isEmpty { return separate.map { ($1.window, [$0]) } }
+        return columns.isEmpty ? [] : [(combined.window, Set(columns.joined().map(\.id)))]
+    }
 
     init(monitor: Monitor, settings: Settings) {
         self.monitor = monitor
         self.settings = settings
-        content = DraggableHostingView(rootView: PanelView())
-        content.sizingOptions = [.intrinsicContentSize]
-        window = NSPanel(
-            contentRect: .zero,
-            styleMask: [.borderless, .nonactivatingPanel],
-            backing: .buffered,
-            defer: false
-        )
-        window.contentView = content
-        window.isOpaque = false
-        window.backgroundColor = .clear
-        window.hasShadow = false
-        window.hidesOnDeactivate = false
-        window.isReleasedWhenClosed = false
-        window.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle, .fullScreenNone]
-        content.onDragEnd = { [weak self] in self?.dragEnded() }
         update()
     }
 
     /// Applies the settings. Also called when modules or screens change.
     func update() {
         defer { onUpdate?() }
-        // Between the desktop icons and normal windows, unless it floats.
-        window.level = settings.floatsOnTop
-            ? .floating
-            : NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.desktopIconWindow)) + 1)
-        window.ignoresMouseEvents = settings.isLocked
-
         let setup = settings.setup(for: monitor.modules)
         for module in monitor.modules { module.use(Set(setup[module.id]?.shown ?? [])) }
-        columns = columns(of: PanelBlock.all(in: setup, modules: monitor.modules), theme: setup.theme)
+        let blocks = PanelBlock.all(in: setup, modules: monitor.modules)
+        columns = columns(of: blocks, setup: setup)
+        if setup.arrangement.isSeparate {
+            combined.hide()
+            updateSeparate(blocks, setup)
+        } else {
+            separate.values.forEach { $0.hide() }
+            separate = [:]
+            updateCombined(setup)
+        }
+    }
+
+    func setSnapping(_ on: Bool) {
+        if window.isVisible { saveTopLeft(of: window.frame) }
+        settings.snapsToEdges = on
+        settings.snapSpot = nil
+        if on, !settings.isLocked { snapSeparate() }
+        update()
+    }
+
+    private var screens: [CGRect] { NSScreen.screens.map(\.visibleFrame) }
+
+    private func show(_ panel: PanelWindow, at frame: CGRect) {
+        // Between the desktop icons and normal windows, unless it floats.
+        panel.window.level = settings.floatsOnTop
+            ? .floating
+            : NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.desktopIconWindow)) + 1)
+        panel.window.ignoresMouseEvents = settings.isLocked
+        panel.move(to: frame)
+        panel.window.orderFrontRegardless()
+    }
+
+    // MARK: One panel
+
+    private func updateCombined(_ setup: PanelSetup) {
         guard !columns.isEmpty else {
-            window.orderOut(nil)
+            combined.hide()
             return
         }
-        content.rootView = PanelView(columns: columns, display: setup.display, theme: setup.theme)
-        content.layoutSubtreeIfNeeded()
-        let size = content.fittingSize
+        let size = combined.setContent(PanelView(columns: columns, display: setup.display, theme: setup.theme))
         // The saved position is kept even when its screen is missing, so the panel
         // goes back there once the screen returns.
         var frame = CGRect(origin: .zero, size: size)
-        frame.origin = PanelPlacement.origin(
-            savedTopLeft: settings.panelTopLeft,
-            size: size,
-            screens: screens
-        )
+        frame.origin = PanelPlacement.origin(savedTopLeft: settings.panelTopLeft, size: size, screens: screens)
         if settings.snapsToEdges, let screen = PanelPlacement.screen(for: frame, screens: screens) {
             // A locked panel stays where it is until it is unlocked.
             if settings.snapSpot == nil, !settings.isLocked {
@@ -68,46 +82,28 @@ final class DesktopPanel {
             }
             if let spot = settings.snapSpot { frame.origin = spot.origin(size: size, screen: screen) }
         }
-        move(to: frame)
-        window.orderFrontRegardless()
+        show(combined, at: frame)
     }
 
-    /// One column, or as many as it takes to fit on the panel's screen.
-    private func columns(of blocks: [PanelBlock], theme: Theme) -> [[PanelBlock]] {
-        let heights = blocks.map { $0.height(theme) }
+    private func columns(of blocks: [PanelBlock], setup: PanelSetup) -> [[PanelBlock]] {
+        let theme = setup.theme
+        let look = PanelMetrics(theme: theme, isSeparate: setup.arrangement.isSeparate)
         var place = window.frame
         if let saved = settings.panelTopLeft { place.origin = CGPoint(x: saved.x, y: saved.y - 100) }
         place.size = CGSize(width: theme.columnWidth, height: 100)
-        let screen = PanelPlacement.screen(for: place, screens: screens)
-        let room = (screen?.height ?? .infinity) - 2 * (PanelPlacement.margin + theme.padding)
-        return ColumnLayout.split(heights: heights, spacing: theme.moduleSpacing, limit: room)
-            .map { $0.map { blocks[$0] } }
+        let screen = PanelPlacement.screen(for: place, screens: screens)?.size ?? CGSize(width: 1e6, height: 1e6)
+        let margins = 2 * (PanelPlacement.margin + look.outerPadding)
+        return ColumnLayout.split(
+            heights: blocks.map(look.height),
+            spacing: look.blockSpacing,
+            limit: screen.height - margins,
+            atLeast: setup.arrangement.columns,
+            atMost: max(1, Int((screen.width - margins + look.columnSpacing) / (look.columnWidth + look.columnSpacing)))
+        )
+        .map { $0.map { blocks[$0] } }
     }
 
-    func setSnapping(_ on: Bool) {
-        if window.isVisible { saveTopLeft(of: window.frame) }
-        settings.snapsToEdges = on
-        settings.snapSpot = nil
-        update()
-    }
-
-    private var screens: [CGRect] { NSScreen.screens.map(\.visibleFrame) }
-
-    private func move(to frame: CGRect) {
-        let glides = window.isVisible && window.frame.size == frame.size && window.frame != frame
-            && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
-        guard glides else {
-            window.setFrame(frame, display: true)
-            return
-        }
-        NSAnimationContext.runAnimationGroup { context in
-            context.duration = 0.18
-            context.timingFunction = CAMediaTimingFunction(name: .easeOut)
-            window.animator().setFrame(frame, display: true)
-        }
-    }
-
-    private func dragEnded() {
+    private func combinedDragEnded() {
         var frame = window.frame
         if settings.snapsToEdges, let screen = PanelPlacement.screen(for: frame, screens: screens) {
             let spot = SnapSpot.nearest(to: frame, screen: screen)
@@ -122,38 +118,55 @@ final class DesktopPanel {
     private func saveTopLeft(of frame: CGRect) {
         settings.panelTopLeft = CGPoint(x: frame.minX, y: frame.maxY)
     }
-}
 
-/// Moves its window when dragged anywhere, and reports only drags made by the user.
-final class DraggableHostingView: NSHostingView<PanelView> {
-    var onDragEnd: (() -> Void)?
-    private var grabPoint: CGPoint?
-    private var moved = false
+    // MARK: Separate panels
 
-    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
-
-    override func hitTest(_ point: NSPoint) -> NSView? {
-        super.hitTest(point) == nil ? nil : self
+    private func updateSeparate(_ blocks: [PanelBlock], _ setup: PanelSetup) {
+        for id in separate.keys where !blocks.contains(where: { $0.id == id }) {
+            separate.removeValue(forKey: id)?.hide()
+        }
+        let panels = blocks.map { block in
+            let panel = separate[block.id] ?? PanelWindow { [weak self] in self?.dragEnded(block.id) }
+            // Tests make the main window invisible, and this one must follow.
+            panel.window.alphaValue = window.alphaValue
+            separate[block.id] = panel
+            let size = panel.setContent(PanelView(columns: [[block]], display: setup.display, theme: setup.theme))
+            return PanelPlacement.Panel(id: block.id, size: size, savedTopLeft: settings.topLeft(of: block.id))
+        }
+        let start = settings.panelTopLeft ?? screens.first.map {
+            CGPoint(x: $0.maxX - PanelPlacement.margin - (panels.first?.size.width ?? 0), y: $0.maxY - PanelPlacement.margin)
+        }
+        let frames = PanelPlacement.arrange(
+            panels, start: start ?? .zero, screens: screens, avoidsOverlap: settings.snapsToEdges && !settings.isLocked
+        )
+        for panel in panels {
+            guard let window = separate[panel.id], let frame = frames[panel.id] else { continue }
+            // New panels keep the place they get now.
+            if panel.savedTopLeft == nil { settings.setTopLeft(CGPoint(x: frame.minX, y: frame.maxY), of: panel.id) }
+            show(window, at: frame)
+        }
     }
 
-    override func mouseDown(with event: NSEvent) {
-        grabPoint = event.locationInWindow
-        moved = false
+    private func dragEnded(_ id: String) {
+        guard let moved = separate[id]?.window.frame else { return }
+        snap(id, moved, others: separate.filter { $0.key != id }.map(\.value.window.frame))
+        update()
     }
 
-    override func mouseDragged(with event: NSEvent) {
-        guard let window, let grabPoint else { return }
-        let point = event.locationInWindow
-        window.setFrameOrigin(CGPoint(
-            x: window.frame.minX + point.x - grabPoint.x,
-            y: window.frame.minY + point.y - grabPoint.y
-        ))
-        moved = true
+    private func snapSeparate() {
+        var placed: [CGRect] = []
+        for (id, panel) in separate.sorted(by: { ($1.value.window.frame.maxY, $0.key) < ($0.value.window.frame.maxY, $1.key) }) {
+            placed.append(snap(id, panel.window.frame, others: placed))
+        }
     }
 
-    override func mouseUp(with event: NSEvent) {
-        if moved { onDragEnd?() }
-        grabPoint = nil
-        moved = false
+    @discardableResult
+    private func snap(_ id: String, _ frame: CGRect, others: [CGRect]) -> CGRect {
+        var frame = frame
+        if settings.snapsToEdges, let screen = PanelPlacement.screen(for: frame, screens: screens) {
+            frame = PanelPlacement.snapped(frame, others: others, screen: screen)
+        }
+        settings.setTopLeft(CGPoint(x: frame.minX, y: frame.maxY), of: id)
+        return frame
     }
 }

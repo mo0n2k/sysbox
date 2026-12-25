@@ -29,6 +29,59 @@ import Testing
     }
 }
 
+@Suite struct SeparatePanelTests {
+    let screen = CGRect(x: 0, y: 0, width: 1440, height: 900)
+    let size = CGSize(width: 250, height: 200)
+
+    private func panels(_ places: [CGPoint?]) -> [PanelPlacement.Panel] {
+        places.enumerated().map { PanelPlacement.Panel(id: "\($0)", size: size, savedTopLeft: $1) }
+    }
+
+    @Test func newPanelsFillColumnsWithoutOverlap() {
+        let frames = PanelPlacement.arrange(
+            panels(Array(repeating: nil, count: 10)), start: CGPoint(x: 1166, y: 876), screens: [screen], avoidsOverlap: false
+        )
+        #expect(frames["0"] == CGRect(x: 1166, y: 676, width: 250, height: 200))
+        #expect(frames["1"]?.minX == 1166)
+        #expect(frames["1"]?.maxY == 664)
+        let all = Array(frames.values)
+        for a in all.indices {
+            #expect(screen.contains(all[a]))
+            for b in all.indices where b > a { #expect(!all[a].intersects(all[b])) }
+        }
+    }
+
+    @Test func savedPlacesStay() {
+        let places = [CGPoint(x: 100, y: 800), CGPoint(x: 120, y: 790)]
+        let free = PanelPlacement.arrange(panels(places), start: .zero, screens: [screen], avoidsOverlap: false)
+        #expect(free["0"]?.origin == CGPoint(x: 100, y: 600))
+        #expect(free["1"]?.origin == CGPoint(x: 120, y: 590))
+        let snapped = PanelPlacement.arrange(panels(places), start: .zero, screens: [screen], avoidsOverlap: true)
+        #expect(snapped["0"]?.origin == CGPoint(x: 100, y: 600))
+        #expect(snapped["1"].map { !$0.intersects(snapped["0"]!) } == true)
+    }
+
+    @Test func snapsToEdgesAndToOtherPanels() {
+        let other = CGRect(x: 1166, y: 676, width: 250, height: 200)
+        func snap(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
+            PanelPlacement.snapped(CGRect(origin: CGPoint(x: x, y: y), size: size), others: [other], screen: screen).origin
+        }
+        #expect(snap(30, 30) == CGPoint(x: 24, y: 24))
+        #expect(snap(1150, 450) == CGPoint(x: 1166, y: 464))
+        #expect(snap(900, 670) == CGPoint(x: 904, y: 676))
+        #expect(!CGRect(origin: snap(1166, 676), size: size).intersects(other))
+    }
+
+    /// Far too many panels still get a place on the screen.
+    @Test func aFullScreenDoesNotLosePanels() {
+        let frames = PanelPlacement.arrange(
+            panels(Array(repeating: nil, count: 40)), start: CGPoint(x: 24, y: 876), screens: [screen], avoidsOverlap: true
+        )
+        #expect(frames.count == 40)
+        #expect(frames.values.allSatisfy(screen.contains))
+    }
+}
+
 /// Reads this Mac for real.
 @MainActor
 @Suite struct LiveTests {
@@ -136,6 +189,46 @@ import Testing
         view.mouseUp(with: try event(.leftMouseUp, 40, 45))
         #expect(settings.snapSpot == .topRight)
         #expect(settings.panelTopLeft == CGPoint(x: start.x, y: start.y + panel.window.frame.height))
+    }
+
+    @Test func aSeparatePanelIsDraggedOnItsOwnAndSnapsNextToTheOthers() async throws {
+        let (panel, monitor, settings) = makePanel(MemoryStore())
+        settings.panelTopLeft = CGPoint(x: 60, y: 800)
+        settings.arrangement = PanelSetup.Arrangement(isSeparate: true)
+        panel.update()
+        defer {
+            settings.arrangement = PanelSetup.Arrangement()
+            panel.update()
+            panel.window.orderOut(nil)
+        }
+        func window(_ id: String) throws -> NSPanel { try #require(panel.windows.first { $0.modules == [id] }?.window) }
+        let others = Dictionary(uniqueKeysWithValues: monitor.modules.map(\.id).filter { $0 != "gpu" }.map { ($0, settings.topLeft(of: $0)) })
+        func drag(_ x: CGFloat, _ y: CGFloat) throws {
+            let gpu = try window("gpu")
+            let view = try #require(gpu.contentView)
+            func event(_ type: NSEvent.EventType, _ x: CGFloat, _ y: CGFloat) throws -> NSEvent {
+                try #require(NSEvent.mouseEvent(
+                    with: type, location: CGPoint(x: x, y: y), modifierFlags: [], timestamp: 0,
+                    windowNumber: gpu.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1
+                ))
+            }
+            view.mouseDown(with: try event(.leftMouseDown, 50, 50))
+            view.mouseDragged(with: try event(.leftMouseDragged, 50 + x, 50 + y))
+            view.mouseUp(with: try event(.leftMouseUp, 50 + x, 50 + y))
+        }
+        let start = try #require(settings.topLeft(of: "gpu"))
+        try drag(3, 2)
+        #expect(settings.topLeft(of: "gpu") == CGPoint(x: start.x + 3, y: start.y + 2))
+        settings.snapsToEdges = true
+        try drag(2, 1)
+        let snapped = try #require(settings.topLeft(of: "gpu"))
+        #expect(snapped != CGPoint(x: start.x + 5, y: start.y + 3))
+        let size = try window("gpu").frame.size
+        let gpu = CGRect(x: snapped.x, y: snapped.y - size.height, width: size.width, height: size.height)
+        for id in others.keys where monitor.enabledIDs.contains(id) {
+            #expect(settings.topLeft(of: id) == others[id])
+            #expect(!(try window(id).frame.insetBy(dx: 1, dy: 1).intersects(gpu)))
+        }
     }
 
     /// The panel glides for 0.18 s, longer when other tests keep the main thread busy.

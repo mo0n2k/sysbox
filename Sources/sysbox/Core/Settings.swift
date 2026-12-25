@@ -52,11 +52,7 @@ final class Settings {
 
     /// Top-left corner, so the panel grows downward when modules are added.
     var panelTopLeft: CGPoint? {
-        get {
-            guard let xy = store.object(forKey: "panel.topLeft") as? [Double],
-                  xy.count == 2, xy.allSatisfy(\.isFinite) else { return nil }
-            return CGPoint(x: xy[0], y: xy[1])
-        }
+        get { point("panel.topLeft") }
         set {
             store.set(newValue.map { [Double($0.x), Double($0.y)] }, forKey: "panel.topLeft")
         }
@@ -102,6 +98,7 @@ final class Settings {
             },
             display: display,
             theme: theme,
+            arrangement: arrangement,
             refreshSeconds: refreshSeconds
         )
     }
@@ -115,6 +112,27 @@ final class Settings {
             hidden[module.id] = module.defaults.filter { !module.shown.contains($0) }
         }
         store.set(["order": setup.modules.map(\.id), "shown": shown, "hidden": hidden] as [String: Any], forKey: Self.layoutKey)
+    }
+
+    var arrangement: PanelSetup.Arrangement {
+        get {
+            var arrangement = PanelSetup.Arrangement()
+            if let columns = store.object(forKey: "panel.columns") as? Int,
+               PanelSetup.Arrangement.columnChoices.contains(columns) { arrangement.columns = columns }
+            arrangement.isSeparate = bool("panel.separate", default: false)
+            return arrangement
+        }
+        set {
+            store.set(newValue.columns, forKey: "panel.columns")
+            store.set(newValue.isSeparate, forKey: "panel.separate")
+        }
+    }
+
+    /// Where a module's own panel is.
+    func topLeft(of module: String) -> CGPoint? { point("module.\(module).topLeft") }
+
+    func setTopLeft(_ point: CGPoint, of module: String) {
+        store.set([Double(point.x), Double(point.y)], forKey: "module.\(module).topLeft")
     }
 
     /// As with the layout, the names carry the format's version.
@@ -156,6 +174,12 @@ final class Settings {
             if newValue.speed != old.speed { store.set(newValue.speed.rawValue, forKey: "units.speed") }
             if newValue.graphReadings != old.graphReadings { store.set(newValue.graphReadings, forKey: "graph.readings") }
         }
+    }
+
+    private func point(_ key: String) -> CGPoint? {
+        guard let xy = store.object(forKey: key) as? [Double],
+              xy.count == 2, xy.allSatisfy(\.isFinite) else { return nil }
+        return CGPoint(x: xy[0], y: xy[1])
     }
 
     private func bool(_ key: String, default fallback: Bool) -> Bool {

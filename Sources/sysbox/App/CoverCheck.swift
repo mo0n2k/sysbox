@@ -1,53 +1,65 @@
 import AppKit
 
-/// Finds out whether the panel is really visible. macOS calls a window visible when it
-/// lies across two parts of the window that covers it, such as Safari's toolbar and page,
-/// so the panel would keep working behind a full-size browser.
+/// Finds out which panels are really visible. macOS calls a window visible when it lies
+/// across two parts of the window that covers it, such as Safari's toolbar and page, so
+/// a panel would keep working behind a full-size browser.
 @MainActor
 final class CoverCheck {
-    private let panel: NSWindow
-    /// An empty window in the middle of the panel. macOS judges it like any other, so it
-    /// tells a solid window, which hides the panel, from a see-through one.
-    let probe: NSPanel
+    /// Empty windows in the middle of such panels. macOS judges them like any other, so
+    /// they tell a solid window, which hides the panel, from a see-through one.
+    private var probes: [ObjectIdentifier: NSPanel] = [:]
     private var timer: Timer?
 
-    init(panel: NSWindow) {
-        self.panel = panel
-        probe = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+    /// While macOS calls a panel visible, `recheck` runs every 2 seconds, because no
+    /// notification comes when the covering window moves. One look takes 0.05 ms.
+    func visible(among panels: [NSWindow], recheck: @escaping @MainActor () -> Void) -> Set<NSWindow> {
+        let candidates = panels.filter { $0.isVisible && $0.occlusionState.contains(.visible) }
+        let windows = candidates.isEmpty ? [] : Self.windowFrames()
+        let doubtful = candidates.filter { Self.isInsideAWindow($0.frame, windows: windows) }
+        for (id, probe) in probes where !doubtful.contains(where: { ObjectIdentifier($0) == id }) {
+            probe.orderOut(nil)
+            probes[id] = nil
+        }
+        setTimer(isNeeded: !candidates.isEmpty, recheck)
+        return Set(candidates).subtracting(doubtful.filter(isHidden))
+    }
+
+    private func isHidden(_ panel: NSWindow) -> Bool {
+        let frame = Self.probeFrame(in: panel.frame)
+        let probe = probes[ObjectIdentifier(panel)] ?? Self.makeProbe()
+        probes[ObjectIdentifier(panel)] = probe
+        guard probe.isVisible, probe.frame == frame, probe.level == panel.level else {
+            // macOS needs a moment to judge it. Until then the panel counts as visible.
+            probe.level = panel.level
+            probe.setFrame(frame, display: false)
+            probe.orderFrontRegardless()
+            return false
+        }
+        return !probe.occlusionState.contains(.visible)
+    }
+
+    private func setTimer(isNeeded: Bool, _ recheck: @escaping @MainActor () -> Void) {
+        guard isNeeded != (timer != nil) else { return }
+        timer?.invalidate()
+        timer = nil
+        guard isNeeded else { return }
+        let timer = Timer(timeInterval: 2, repeats: true) { _ in MainActor.assumeIsolated { recheck() } }
+        timer.tolerance = 1
+        RunLoop.main.add(timer, forMode: .common)
+        self.timer = timer
+    }
+
+    private static func makeProbe() -> NSPanel {
+        let probe = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         probe.isOpaque = false
         probe.backgroundColor = .clear
         probe.hasShadow = false
         probe.ignoresMouseEvents = true
         probe.hidesOnDeactivate = false
         probe.isReleasedWhenClosed = false
-        probe.collectionBehavior = panel.collectionBehavior
+        probe.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle, .fullScreenNone]
         probe.setAccessibilityElement(false)
-    }
-
-    func isPanelVisible() -> Bool {
-        guard panel.isVisible, panel.occlusionState.contains(.visible) else { return false }
-        let frame = Self.probeFrame(in: panel.frame)
-        if probe.frame != frame || probe.level != panel.level || !probe.isVisible {
-            probe.level = panel.level
-            probe.setFrame(frame, display: false)
-            probe.orderFrontRegardless()
-            return true
-        }
-        return probe.occlusionState.contains(.visible) || !Self.isInsideAWindow(panel.frame, windows: Self.windowFrames())
-    }
-
-    /// Checks again now and then while macOS calls the panel visible, because no
-    /// notification comes when the covering window moves. One look takes 0.05 ms.
-    func watch(every seconds: TimeInterval, _ action: @escaping @MainActor () -> Void) {
-        let isNeeded = panel.isVisible && panel.occlusionState.contains(.visible)
-        guard isNeeded != (timer != nil) else { return }
-        timer?.invalidate()
-        timer = nil
-        guard isNeeded else { return }
-        let timer = Timer(timeInterval: seconds, repeats: true) { _ in MainActor.assumeIsolated { action() } }
-        timer.tolerance = seconds * 0.5
-        RunLoop.main.add(timer, forMode: .common)
-        self.timer = timer
+        return probe
     }
 
     static func probeFrame(in panel: CGRect) -> CGRect {

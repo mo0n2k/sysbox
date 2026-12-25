@@ -2,14 +2,18 @@ import AppKit
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    private let settings = Settings()
+    private let settings: Settings
     private lazy var monitor = Monitor(modules: ModuleRegistry.makeAll(), settings: settings)
     private var panel: DesktopPanel?
     private var menu: StatusMenu?
     private var customizer: Customizer?
     private var customizeWindow: CustomizeWindow?
-    private var coverCheck: CoverCheck?
+    private let coverCheck = CoverCheck()
     private var isDisplayAsleep = false
+
+    init(settings: Settings = Settings()) {
+        self.settings = settings
+    }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let panel = DesktopPanel(monitor: monitor, settings: settings)
@@ -19,8 +23,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menu = StatusMenu(settings: settings, customizer: customizer, panel: panel) { [weak self] in
             self?.openCustomizeWindow()
         }
-        let coverCheck = CoverCheck(panel: panel.window)
-        self.coverCheck = coverCheck
         updateMonitor()
 
         let workspace = NSWorkspace.shared.notificationCenter
@@ -30,12 +32,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self, selector: #selector(screensChanged),
             name: NSApplication.didChangeScreenParametersNotification, object: nil
         )
-        for window in [panel.window, coverCheck.probe] {
-            NotificationCenter.default.addObserver(
-                self, selector: #selector(updateMonitor),
-                name: NSWindow.didChangeOcclusionStateNotification, object: window
-            )
-        }
+        // Of every window: the panels, the customize window and the probes.
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(updateMonitor), name: NSWindow.didChangeOcclusionStateNotification, object: nil
+        )
     }
 
     private func openCustomizeWindow() {
@@ -43,12 +43,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if customizeWindow == nil {
             let window = CustomizeWindow(customizer: customizer)
             customizeWindow = window
-            for name in [NSWindow.willCloseNotification, NSWindow.didChangeOcclusionStateNotification] {
-                NotificationCenter.default.addObserver(
-                    self, selector: name == NSWindow.willCloseNotification ? #selector(customizeWindowClosed) : #selector(updateMonitor),
-                    name: name, object: window
-                )
-            }
+            NotificationCenter.default.addObserver(
+                self, selector: #selector(customizeWindowClosed), name: NSWindow.willCloseNotification, object: window
+            )
         }
         NSApp.activate()
         customizeWindow?.makeKeyAndOrderFront(nil)
@@ -60,15 +57,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         updateMonitor()
     }
 
-    /// Nothing is read or drawn while the panel is fully covered or the display sleeps,
-    /// unless the customize window shows its preview.
+    /// Nothing is read or drawn for panels that are fully covered, or while the display
+    /// sleeps. The customize window's preview needs every module.
     @objc private func updateMonitor() {
-        let isCustomizing = customizeWindow?.occlusionState.contains(.visible) == true
-        coverCheck?.watch(every: 2) { [weak self] in self?.updateMonitor() }
-        if !isDisplayAsleep, isCustomizing || coverCheck?.isPanelVisible() == true {
+        guard let panel, !isDisplayAsleep else { return monitor.stop() }
+        let windows = panel.windows
+        let visible = coverCheck.visible(among: windows.map(\.window)) { [weak self] in self?.updateMonitor() }
+        if customizeWindow?.occlusionState.contains(.visible) == true {
             monitor.start()
         } else {
-            monitor.stop()
+            monitor.show(windows.reduce(into: []) { if visible.contains($1.window) { $0.formUnion($1.modules) } })
         }
     }
 

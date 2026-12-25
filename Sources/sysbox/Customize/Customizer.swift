@@ -13,7 +13,7 @@ struct PanelPart: Hashable {
 @Observable
 final class Customizer {
     enum Section: String, CaseIterable {
-        case parts, look
+        case parts, look, layout
     }
 
     struct Drag {
@@ -64,7 +64,7 @@ final class Customizer {
 
     private func panelUpdated() {
         columns = panel.columns
-        panelSize = panel.window.frame.size
+        panelSize = PanelMetrics(theme: setup.theme, isSeparate: setup.arrangement.isSeparate).size(of: columns)
     }
 
     // MARK: Changes
@@ -109,6 +109,7 @@ final class Customizer {
         setup = new
         if new.modules != old.modules { settings.saveLayout(new) }
         settings.display = new.display
+        if new.arrangement != old.arrangement { settings.arrangement = new.arrangement }
         if new.theme != old.theme { settings.theme = new.theme }
         if new.refreshSeconds != old.refreshSeconds { monitor.setRefresh(seconds: new.refreshSeconds) }
         for module in monitor.modules where new[module.id]?.isOn != old[module.id]?.isOn {
