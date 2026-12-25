@@ -57,7 +57,8 @@ You need macOS 15 or later and a Mac with Apple silicon.
 
 1. Download `sysbox-….zip` from the [latest release](https://github.com/mo0n2k/sysbox/releases/latest)
    and open it to unpack the app. _The first release is coming soon._
-2. Move **sysbox** to your Applications folder.
+2. **Drag sysbox to your Applications folder before you open it.** While it runs from
+   Downloads, macOS doesn't let it update itself.
 3. Open it. macOS says it can't check the app, because sysbox isn't notarized: that needs a
    paid Apple developer account. Click **Done**.
 4. Open **System Settings › Privacy & Security**, scroll down to the message about
