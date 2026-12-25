@@ -1,0 +1,123 @@
+import AppKit
+import Testing
+@testable import sysbox
+
+@Suite struct PanelPlacementTests {
+    let size = CGSize(width: 250, height: 400)
+    let main = CGRect(x: 0, y: 0, width: 1440, height: 900)
+
+    @Test func defaultIsTopRight() {
+        let origin = PanelPlacement.origin(savedTopLeft: nil, size: size, screens: [main])
+        #expect(origin == CGPoint(x: 1440 - 250 - 24, y: 900 - 400 - 24))
+    }
+
+    @Test func savedCornerStaysPutWhenHeightChanges() {
+        let saved = CGPoint(x: 100, y: 800)
+        for height in [200.0, 500.0] {
+            let origin = PanelPlacement.origin(
+                savedTopLeft: saved, size: CGSize(width: 250, height: height), screens: [main]
+            )
+            #expect(origin == CGPoint(x: 100, y: 800 - height))
+        }
+    }
+
+    @Test func missingScreenFallsBackToMain() {
+        let saved = CGPoint(x: 2000, y: 800)
+        let second = CGRect(x: 1440, y: 0, width: 1920, height: 1080)
+        #expect(PanelPlacement.origin(savedTopLeft: saved, size: size, screens: [main, second]).x == 2000)
+        #expect(PanelPlacement.origin(savedTopLeft: saved, size: size, screens: [main]).x == 1166)
+    }
+}
+
+/// Reads this Mac for real.
+@MainActor
+@Suite struct LiveTests {
+    @Test func readersReturnPlausibleValues() throws {
+        let cpu = CPUReader()
+        let cores = ProcessInfo.processInfo.processorCount
+        #expect(try #require(cpu.ticks()).count == cores)
+        #expect(cpu.coreKinds().count == cores)
+        #expect(cpu.loadAverage()?.count == 3)
+        let ram = RAMReader()
+        let total = try #require(ram.total())
+        #expect(total == ProcessInfo.processInfo.physicalMemory)
+        #expect(try #require(ram.used()) < total)
+        #expect(ram.pressure() != nil)
+        #expect(ram.swapUsed() != nil)
+    }
+
+    private func makePanel(_ store: MemoryStore) -> (DesktopPanel, Monitor, Settings) {
+        let settings = Settings(store: store)
+        let monitor = Monitor(modules: ModuleRegistry.makeAll(), settings: settings)
+        return (DesktopPanel(monitor: monitor, settings: settings), monitor, settings)
+    }
+
+    @Test func newReadingsNeverChangeThePanelSize() async throws {
+        let (panel, monitor, _) = makePanel(MemoryStore())
+        defer { panel.window.orderOut(nil) }
+        let empty = panel.window.frame.size
+        #expect(empty.width == Theme.panelWidth)
+        monitor.refresh()
+        try await Task.sleep(for: .milliseconds(200))
+        monitor.refresh()
+        panel.update()
+        #expect(panel.window.frame.size == empty)
+        // SYSBOX_SNAPSHOT=/path/file.png saves the panel as an image.
+        if let path = ProcessInfo.processInfo.environment["SYSBOX_SNAPSHOT"] {
+            for _ in 0..<58 {
+                try await Task.sleep(for: .milliseconds(250))
+                monitor.refresh()
+            }
+            try await Task.sleep(for: .milliseconds(200))
+            let view = try #require(panel.window.contentView)
+            let image = try #require(view.bitmapImageRepForCachingDisplay(in: view.bounds))
+            view.cacheDisplay(in: view.bounds, to: image)
+            try #require(image.representation(using: .png, properties: [:])).write(to: URL(filePath: path))
+        }
+    }
+
+    @Test func levelLockAndModulesFollowSettings() {
+        let (panel, monitor, settings) = makePanel(MemoryStore())
+        defer { panel.window.orderOut(nil) }
+        let icons = Int(CGWindowLevelForKey(.desktopIconWindow))
+        #expect(panel.window.level.rawValue > icons)
+        #expect(panel.window.level.rawValue < NSWindow.Level.normal.rawValue)
+        #expect(!panel.window.ignoresMouseEvents)
+        settings.isLocked = true
+        settings.floatsOnTop = true
+        panel.update()
+        #expect(panel.window.ignoresMouseEvents)
+        #expect(panel.window.level == .floating)
+
+        let before = panel.window.frame
+        monitor.setEnabled(false, for: monitor.modules[1])
+        panel.update()
+        #expect(panel.window.frame.height < before.height)
+        #expect(panel.window.frame.maxY == before.maxY)
+        monitor.setEnabled(false, for: monitor.modules[0])
+        panel.update()
+        #expect(!panel.window.isVisible)
+    }
+
+    @Test func draggingMovesThePanelAndSavesIt() throws {
+        let (panel, _, settings) = makePanel(MemoryStore())
+        defer { panel.window.orderOut(nil) }
+        let view = try #require(panel.window.contentView)
+        #expect(view.hitTest(CGPoint(x: 100, y: 100)) === view)
+        let start = panel.window.frame.origin
+        func event(_ type: NSEvent.EventType, _ x: CGFloat, _ y: CGFloat) throws -> NSEvent {
+            try #require(NSEvent.mouseEvent(
+                with: type, location: CGPoint(x: x, y: y), modifierFlags: [], timestamp: 0,
+                windowNumber: panel.window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1
+            ))
+        }
+        view.mouseDown(with: try event(.leftMouseDown, 50, 50))
+        view.mouseUp(with: try event(.leftMouseUp, 50, 50))
+        #expect(settings.panelTopLeft == nil)
+        view.mouseDown(with: try event(.leftMouseDown, 50, 50))
+        view.mouseDragged(with: try event(.leftMouseDragged, 20, 40))
+        view.mouseUp(with: try event(.leftMouseUp, 20, 40))
+        #expect(panel.window.frame.origin == CGPoint(x: start.x - 30, y: start.y - 10))
+        #expect(settings.panelTopLeft == CGPoint(x: panel.window.frame.minX, y: panel.window.frame.maxY))
+    }
+}
