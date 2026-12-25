@@ -56,7 +56,7 @@ Choose "customize…" in the menu bar icon's menu. Changes show on the desktop r
 You need macOS 15 or later and a Mac with Apple silicon.
 
 1. Download `sysbox-….zip` from the [latest release](https://github.com/mo0n2k/sysbox/releases/latest)
-   and open it to unpack the app. _The first release is coming soon._
+   and open it to unpack the app.
 2. **Drag sysbox to your Applications folder before you open it.** While it runs from
    Downloads, macOS doesn't let it update itself. If you forget, sysbox offers to copy itself there.
 3. Open it. macOS says it can't check the app, because sysbox isn't notarized: that needs a
