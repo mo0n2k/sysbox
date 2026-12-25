@@ -30,11 +30,10 @@ struct PanelMetrics {
     let theme: Theme
     let isSeparate: Bool
 
-    private var verticalPadding: CGFloat { theme.titleInset + theme.topPadding + theme.bottomPadding + room }
-    private var room: CGFloat { 2 * theme.glowRoom + theme.shadowRoom }
-    var outerWidth: CGFloat { isSeparate ? 0 : 2 * theme.padding + room }
+    private var verticalPadding: CGFloat { theme.titleInset + theme.topPadding + theme.bottomPadding }
+    var outerWidth: CGFloat { isSeparate ? 0 : 2 * theme.padding }
     var outerHeight: CGFloat { isSeparate ? 0 : verticalPadding }
-    var columnWidth: CGFloat { theme.columnWidth + (isSeparate ? 2 * theme.padding + room : 0) }
+    var columnWidth: CGFloat { theme.columnWidth + (isSeparate ? 2 * theme.padding : 0) }
     var columnSpacing: CGFloat { isSeparate ? PanelPlacement.gap : theme.columnSpacing }
     var blockSpacing: CGFloat { isSeparate ? PanelPlacement.gap : theme.moduleSpacing }
 
@@ -58,6 +57,8 @@ struct PanelView: View {
     var isSeparate = false
     /// Set in the customize window, where every part can be dragged.
     var customizer: Customizer?
+
+    static let name = "sysbox"
 
     var body: some View {
         let metrics = PanelMetrics(theme: theme, isSeparate: isSeparate)
@@ -84,7 +85,7 @@ struct PanelView: View {
         .environment(\.display, display)
         .environment(\.theme, theme)
         .environment(\.hidesNames, isSeparate && theme.showsTitle)
-        .modifier(Framed(theme: isSeparate ? nil : theme, title: "sysbox"))
+        .modifier(Framed(theme: isSeparate ? nil : theme, title: Self.name))
         .fixedSize()
     }
 
@@ -111,8 +112,6 @@ private struct Framed: ViewModifier {
                 .padding(.top, theme.topPadding)
                 .background(PanelBackground(theme: theme, title: title))
                 .padding(.top, theme.titleInset)
-                .padding(theme.glowRoom)
-                .padding([.trailing, .bottom], theme.shadowRoom)
         } else {
             content
         }

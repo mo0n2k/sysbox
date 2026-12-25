@@ -1,16 +1,24 @@
 import AppKit
 import SwiftUI
 
-/// One borderless window on the desktop.
+/// One borderless window on the desktop, exactly as large as the panel looks.
 @MainActor
 final class PanelWindow {
     let window: NSPanel
+    /// Behind the panel, for glow and shadow around it. Clicks go through it.
+    private(set) var halo: NSPanel?
+    private var haloView: PanelHalo?
     private let content: DraggableHostingView
 
     init(onDragEnd: @escaping () -> Void) {
         content = DraggableHostingView(rootView: PanelView())
         content.sizingOptions = [.intrinsicContentSize]
-        window = NSPanel(
+        window = Self.makeWindow(content)
+        content.onDragEnd = onDragEnd
+    }
+
+    private static func makeWindow(_ content: NSView) -> NSPanel {
+        let window = NSPanel(
             contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false
         )
         window.contentView = content
@@ -20,7 +28,7 @@ final class PanelWindow {
         window.hidesOnDeactivate = false
         window.isReleasedWhenClosed = false
         window.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle, .fullScreenNone]
-        content.onDragEnd = onDragEnd
+        return window
     }
 
     /// Returns the size the window needs.
@@ -30,7 +38,41 @@ final class PanelWindow {
         return content.fittingSize
     }
 
-    func move(to frame: CGRect) {
+    /// Puts the panel on the desktop.
+    func show(at frame: CGRect) {
+        move(to: frame)
+        window.orderFrontRegardless()
+        updateHalo(frame)
+    }
+
+    private func updateHalo(_ frame: CGRect) {
+        let panel = content.rootView
+        let room = panel.theme.haloRoom
+        guard room > 0 else { return removeHalo() }
+        let title = panel.isSeparate ? panel.columns.first?.first?.title : nil
+        let view = PanelHalo(theme: panel.theme, title: title ?? PanelView.name, size: frame.size)
+        let halo = halo ?? Self.makeWindow(NSHostingView(rootView: view))
+        if view != haloView { (halo.contentView as? NSHostingView<PanelHalo>)?.rootView = view }
+        haloView = view
+        halo.ignoresMouseEvents = true
+        halo.setAccessibilityElement(false)
+        halo.alphaValue = window.alphaValue
+        halo.level = window.level
+        // The panel may still be gliding. As its child, the halo follows it.
+        halo.setFrame(window.frame.insetBy(dx: -room, dy: -room), display: true)
+        if self.halo == nil { window.addChildWindow(halo, ordered: .below) }
+        self.halo = halo
+    }
+
+    private func removeHalo() {
+        guard let halo else { return }
+        window.removeChildWindow(halo)
+        halo.orderOut(nil)
+        self.halo = nil
+        haloView = nil
+    }
+
+    private func move(to frame: CGRect) {
         let glides = window.isVisible && window.frame.size == frame.size && window.frame != frame
             && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         guard glides else {
@@ -44,7 +86,10 @@ final class PanelWindow {
         }
     }
 
-    func hide() { window.orderOut(nil) }
+    func hide() {
+        removeHalo()
+        window.orderOut(nil)
+    }
 }
 
 /// Moves its window when dragged anywhere, and reports only drags made by the user.

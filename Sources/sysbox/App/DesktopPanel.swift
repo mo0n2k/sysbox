@@ -14,6 +14,11 @@ final class DesktopPanel {
     /// The window of the single panel.
     var window: NSPanel { combined.window }
 
+    /// Everything on the desktop, by module. The single panel has no module.
+    var panels: [String?: PanelWindow] {
+        separate.isEmpty ? [nil: combined] : Dictionary(uniqueKeysWithValues: separate.map { ($0, $1) })
+    }
+
     /// Which modules each window on the desktop shows.
     var windows: [(window: NSPanel, modules: Set<String>)] {
         if !separate.isEmpty { return separate.map { ($1.window, [$0]) } }
@@ -59,8 +64,7 @@ final class DesktopPanel {
             ? .floating
             : NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.desktopIconWindow)) + 1)
         panel.window.ignoresMouseEvents = settings.isLocked
-        panel.move(to: frame)
-        panel.window.orderFrontRegardless()
+        panel.show(at: frame)
     }
 
     // MARK: One panel

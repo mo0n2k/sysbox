@@ -92,6 +92,9 @@ copy or commit the private key.
   in `Theme` that work with any theme, so never check for a theme's name. New ones are off by default
   and keep the file version, so that older copies of sysbox can still read the file.
 - Glow and shadows go only on things that don't change, such as headings and the outline.
+- A panel's window is exactly as large as its visible box, so placement, snapping and `CoverCheck`
+  need no corrections. What glow and shadow draw outside it goes in `PanelHalo`, a child window
+  behind the panel that ignores the mouse. Never add room for an effect to the panel itself.
 - `DesktopPanel` shows one `PanelWindow`, or one per module. `CoverCheck` looks at each,
   and `Monitor.show` reads only the modules whose panel can be seen.
 - Theme files are untrusted: `Theme(dictionary:)` ignores bad values and limits the rest.

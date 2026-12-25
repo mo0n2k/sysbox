@@ -121,9 +121,9 @@ struct Theme: Equatable {
     var titleInset: CGFloat { showsTitle ? (headerHeight / 2).rounded(.up) : 0 }
     var topPadding: CGFloat { showsTitle ? max(padding, titleInset + 14) : padding }
     var bottomPadding: CGFloat { padding + (isTorn ? PanelShape.toothHeight : 0) }
-    /// Room outside the background, for what is drawn there.
-    var glowRoom: CGFloat { glow > 0 && border > 0 ? 10 : 0 }
-    var shadowRoom: CGFloat { hasShadow && background != .none ? 5 : 0 }
+    var shadowOffset: CGFloat { hasShadow && background != .none ? 5 : 0 }
+    /// How far glow and shadow reach out of the panel. They never count for its size or place.
+    var haloRoom: CGFloat { glow > 0 && border > 0 ? 12 : shadowOffset }
     var moduleSpacing: CGFloat { (24 * spacing).rounded() }
     var rowSpacing: CGFloat { (8 * spacing).rounded() }
     var rowHeight: CGFloat { (14 * scale).rounded(.up) }

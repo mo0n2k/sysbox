@@ -5,16 +5,18 @@ struct PanelBackground: View {
     let theme: Theme
     /// Shown in the border's gap, if the theme wants that.
     var title: String?
+    /// Only what can reach out of the panel, without its fill.
+    var isHalo = false
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     var body: some View {
         let shape = PanelShape(theme: theme)
         ZStack {
-            if theme.shadowRoom > 0 {
-                HardShadow(shape: shape, offset: theme.shadowRoom).fill(.black.opacity(0.6))
+            if theme.shadowOffset > 0 {
+                HardShadow(shape: shape, offset: theme.shadowOffset).fill(.black.opacity(0.6))
             }
             switch theme.background {
-            case .none:
+            case _ where isHalo, .none:
                 EmptyView()
             case .frosted where !reduceTransparency:
                 FrostedGlass(shape: shape, isDark: theme.textColor.luminance > 0.4)
@@ -51,6 +53,34 @@ struct PanelBackground: View {
         // A dark outline would hide the glow, and a glowing line stands out by itself.
         line.modifier(Glow(color: theme.borderColor, strength: theme.glow))
             .modifier(Outline(color: theme.needsOutline && theme.glow == 0 ? theme.outline : nil))
+    }
+}
+
+/// The part of the glow and shadow that is outside a panel of this size. The panel's own
+/// window draws the rest.
+struct PanelHalo: View, Equatable {
+    var theme: Theme
+    var title: String
+    var size: CGSize
+
+    var body: some View {
+        PanelBackground(theme: theme, title: title, isHalo: true)
+            .padding(.top, theme.titleInset)
+            .frame(width: size.width, height: size.height)
+            .padding(theme.haloRoom)
+            .mask { Outside(inset: theme.haloRoom).fill(style: FillStyle(eoFill: true)) }
+            .accessibilityHidden(true)
+    }
+
+    private struct Outside: Shape {
+        let inset: CGFloat
+
+        func path(in rect: CGRect) -> Path {
+            Path { path in
+                path.addRect(rect)
+                path.addRect(rect.insetBy(dx: inset, dy: inset))
+            }
+        }
     }
 }
 

@@ -1,5 +1,10 @@
 # Changes
 
+## 1.0.2
+
+- Fixed: glow and hard shadow made panels larger and moved them. They now stay exactly where
+  they are, and clicks next to a glowing panel reach the desktop.
+
 ## 1.0.1
 
 - Four new themes:
