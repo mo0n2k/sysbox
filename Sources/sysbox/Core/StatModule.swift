@@ -31,8 +31,8 @@ struct StatElement: Identifiable {
     /// Decides the height, which must not depend on the readings.
     enum Kind: Equatable {
         case header, bar, graph, rows(Int)
-        /// Rows with a bar below each.
-        case meters(Int)
+        /// Places for things that come and go, each with a bar below its first row.
+        case meters(Int, rows: Int = 1)
 
         func height(_ theme: Theme) -> CGFloat {
             switch self {
@@ -40,8 +40,9 @@ struct StatElement: Identifiable {
             case .bar: theme.barHeight
             case .graph: theme.graphHeight
             case .rows(let count): theme.rowHeight * CGFloat(count) + theme.rowSpacing * CGFloat(max(count - 1, 0))
-            case .meters(let count):
-                (theme.rowHeight + theme.meterSpacing + theme.barHeight) * CGFloat(count) + theme.rowSpacing * CGFloat(max(count - 1, 0))
+            case .meters(let count, let rows):
+                ((theme.rowHeight + theme.meterSpacing) * CGFloat(rows) + theme.barHeight) * CGFloat(count)
+                    + theme.rowSpacing * CGFloat(max(count - 1, 0))
             }
         }
     }
@@ -52,13 +53,16 @@ struct StatElement: Identifiable {
     let title: String
     /// The elements this one can stand in for. Such an element starts hidden.
     let replaces: [String]
+    /// Whether it shows only after someone adds it.
+    let startsHidden: Bool
     let kind: Kind
     let content: @MainActor () -> AnyView
 
-    init<Content: View>(_ id: String, _ kind: Kind = .rows(1), title: String? = nil, replaces: [String] = [], @ViewBuilder content: @escaping @MainActor () -> Content) {
+    init<Content: View>(_ id: String, _ kind: Kind = .rows(1), title: String? = nil, replaces: [String] = [], startsHidden: Bool = false, @ViewBuilder content: @escaping @MainActor () -> Content) {
         self.id = id
         self.title = title ?? id.replacing(/[A-Z]/) { " " + $0.output.lowercased() }
         self.replaces = replaces
+        self.startsHidden = startsHidden || !replaces.isEmpty
         self.kind = kind
         self.content = { AnyView(content()) }
     }

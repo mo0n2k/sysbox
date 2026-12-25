@@ -41,6 +41,7 @@ struct Screenshots {
                     for index in setup.modules.indices { setup.modules[index].shown.removeAll { $0.hasSuffix("Clock") || $0 == "swap" } }
                 }), columns: 2)
                 panel(setup(["cpu", "storage", "devices"], theme: "pixel") { setup in
+                    setup.modules[setup.modules.firstIndex { $0.id == "storage" }!].shown = ["number", "bar", "drives"]
                     setup.modules[0].shown.removeAll { $0.hasSuffix("Clock") }
                     setup.modules.append(setup.modules.remove(at: setup.modules.firstIndex { $0.id == "devices" }!))
                 })
@@ -187,6 +188,12 @@ enum Sample {
         case let storage as StorageModule:
             storage.space = StorageSpace(total: 494_000_000_000, free: 212_000_000_000)
             storage.speed = .init(incoming: 3_200_000, outgoing: 860_000)
+            storage.drives = [("Backup", 2_000, 1_240), ("Photos", 1_000, 385)].map { name, total, free in
+                ExternalDrive(
+                    id: .init(path: name, fileSystem: []), name: name,
+                    space: StorageSpace(total: total * 1_000_000_000, free: free * 1_000_000_000)
+                )
+            }
         case let power as PowerModule:
             power.watts = 6.4
             power.history = history(6.4, swing: 2.4, seed: 4)

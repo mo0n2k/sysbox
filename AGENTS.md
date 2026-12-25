@@ -65,8 +65,11 @@ on an M4.
    its elements, built from the pieces in `UI/Components.swift`.
 4. Add it to `ModuleRegistry.makeAll()`.
 
-A module that lists a changing number of things has a fixed number of places, as in `DevicesModule`
-(`.meters(4)`), and says how many are left out.
+A module that lists a changing number of things has a fixed number of places (`Places` and
+`.meters(4)`, as in `DevicesModule`), and says how many are left out.
+
+An element that would make existing panels larger gets `startsHidden`, so an update never changes
+anyone's layout.
 
 An element with `replaces` starts hidden and stands in for others, such as two
 values on one line (`PairRow`). Its text always has the same length.
@@ -101,6 +104,9 @@ copy or commit the private key.
 - `DesktopPanel` shows one `PanelWindow`, or one per module. `CoverCheck` looks at each,
   and `Monitor.show` reads only the modules whose panel can be seen.
 - Theme files are untrusted: `Theme(dictionary:)` ignores bad values and limits the rest.
+- External drives: list them with `Mount.all()` (`MNT_NOWAIT`), which can't hang, and read them only on
+  `StorageModule`'s own queue, because a failing drive can block it. Never open or watch anything on
+  a drive, or it can't be ejected and won't sleep. Volume names are personal: use made-up ones in tests.
 - Accessories in `PowerSourceList` carry names, addresses and serial numbers. `DeviceBattery` keeps only the
   type, level and charging state. Never show, log or commit the rest, and use made-up entries in tests.
 - Never show the local IP address in tests, logs or screenshots.

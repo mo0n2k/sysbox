@@ -56,12 +56,13 @@ struct StatRow: View {
     let value: String
     /// A small mark in front of the value.
     var symbol: String?
+    var truncation = Text.TruncationMode.tail
     @Environment(\.theme) private var theme
 
     var body: some View {
         HStack(spacing: 0) {
-            Text(label).foregroundStyle(theme.dimText).truncationMode(.tail)
-                .fixedSize(horizontal: theme.hasLeaders && !value.isEmpty, vertical: false)
+            Text(label).foregroundStyle(theme.dimText).truncationMode(truncation)
+                .layoutPriority(theme.hasLeaders ? 0.5 : 0)
             if value.isEmpty { Spacer(minLength: 0) } else { Leader() }
             if let symbol {
                 Image(systemName: symbol).font(.system(size: theme.textSize * 0.8)).foregroundStyle(theme.drawing)
@@ -71,6 +72,49 @@ struct StatRow: View {
         }
         .lineLimit(1)
         .frame(height: theme.rowHeight)
+    }
+}
+
+/// Places for things that come and go. There are always as many, so the panel doesn't jump.
+struct Places<Item, Content: View>: View {
+    let items: [Item]
+    let count: Int
+    /// As in `StatElement.Kind.meters`.
+    var rows = 1
+    /// Shown when there are no items.
+    let note: String
+    @ViewBuilder let content: (Item) -> Content
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        list.frame(height: StatElement.Kind.meters(count, rows: rows).height(theme), alignment: .top)
+    }
+
+    /// Exactly as high when every place is taken.
+    var list: PlaceList<Item, Content> { PlaceList(items: items, count: count, note: note, content: content) }
+}
+
+struct PlaceList<Item, Content: View>: View {
+    let items: [Item]
+    let count: Int
+    let note: String
+    let content: (Item) -> Content
+    @Environment(\.theme) private var theme
+
+    /// The items with a place of their own, and how many are left out.
+    nonisolated static func fit(_ items: [Item], count: Int) -> (shown: ArraySlice<Item>, hidden: Int) {
+        guard items.count > count else { return (items[...], 0) }
+        return (items.prefix(count - 1), items.count - count + 1)
+    }
+
+    var body: some View {
+        let (shown, hidden) = Self.fit(items, count: count)
+        VStack(spacing: theme.rowSpacing) {
+            ForEach(0..<shown.count, id: \.self) { place in
+                VStack(spacing: theme.meterSpacing) { content(shown[place]) }
+            }
+            if shown.isEmpty || hidden > 0 { StatRow(label: hidden > 0 ? "+\(hidden) more" : note, value: "") }
+        }
     }
 }
 

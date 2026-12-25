@@ -168,7 +168,7 @@ import Testing
             let entry = PanelSetup.Module(module, isOn: true)
             for (pair, rows) in entry.replaces {
                 #expect(!entry.shown.contains(pair))
-                #expect(rows.allSatisfy(entry.defaults.contains))
+                #expect(rows.allSatisfy(entry.all.contains))
             }
         }
     }

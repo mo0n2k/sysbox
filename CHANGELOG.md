@@ -1,5 +1,13 @@
 # Changes
 
+## 1.0.4
+
+- **External drives** in "storage": the name, used and free space of each drive that is plugged in, with a bar.
+  To show them, open "customize…" and drag "up to 2 external drives" (or 4) from the parts to your panel.
+- They come and go as you plug drives in and eject them, and don't keep a drive busy or awake.
+- Tested with a USB SSD (APFS). Other formats show plain free space. Hard disks and memory cards
+  are not tested yet.
+
 ## 1.0.3
 
 - New stat, **devices:** the batteries of your MacBook, AirPods, their case and other accessories that

@@ -87,8 +87,8 @@ app's version and, like any download, comes from your IP address. Turn
 off the daily check and it connects only when you ask.
 
 It reads usage counters, sensors, battery data, your built-in drive's free space and your
-local IP address. If you turn them on, "devices" reads the batteries of your accessories, and
-"top processes" the names of your own running processes.
+local IP address. If you turn them on, "devices" reads the batteries of your accessories,
+"external drives" their names and space, and "top processes" the names of your own running processes.
 
 ## How accurate it is
 
@@ -119,6 +119,15 @@ Some other numbers need a word too:
   - sysbox looks every 30 seconds, and shows the kind of device, never its name.
 - **Storage** is the Mac's built-in drive. Free space includes what macOS can
   clear when it needs room, as in Finder, and is checked once a minute.
+- **External drives** are a part of "storage" that you add in "customize…". Each volume shows its
+  name, used and free space, and comes and goes as you plug it in and eject it.
+  - Space is checked once a minute without opening or reading anything on the drive, so you can
+    still eject it and a hard disk can sleep.
+  - Free space includes what macOS can clear, where the format has that (APFS). Others, such as
+    exFAT, show plain free space.
+  - Volumes on one APFS drive share its space, so each shows the same free space.
+  - Disk images, network drives and hidden volumes are left out. "Read" and "write" are for the
+    built-in drive only.
 - **Top processes** leaves out the system's processes, because macOS only shows
   those to an administrator. 100% is one CPU core, as in Activity Monitor. The
   list is an average over about 5 seconds, or the refresh time if that is longer.

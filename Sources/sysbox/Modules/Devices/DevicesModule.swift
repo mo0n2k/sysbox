@@ -45,33 +45,14 @@ extension DevicesModule {
     }
 }
 
-/// Always has room for the same number of devices, so the panel doesn't jump when one connects.
 struct DeviceRows: View {
     let devices: [DeviceBattery]?
     let places: Int
-    @Environment(\.theme) private var theme
-
-    /// The devices with a place of their own, and how many are left out.
-    nonisolated static func fit(_ devices: [DeviceBattery], places: Int) -> (shown: ArraySlice<DeviceBattery>, hidden: Int) {
-        guard devices.count > places else { return (devices[...], 0) }
-        return (devices.prefix(places - 1), devices.count - places + 1)
-    }
 
     var body: some View {
-        let (shown, hidden) = Self.fit(devices ?? [], places: places)
-        VStack(spacing: theme.rowSpacing) {
-            ForEach(0..<places, id: \.self) { place in
-                VStack(spacing: theme.meterSpacing) {
-                    if place < shown.count {
-                        DeviceRow(device: shown[place])
-                        ThinBar(fraction: shown[place].fraction, hasRedZone: false)
-                    } else {
-                        let note = place > 0 ? (hidden > 0 && place == shown.count ? "+\(hidden) more" : "") : devices == nil ? Format.missing : "no devices"
-                        StatRow(label: note, value: "")
-                        Color.clear.frame(height: theme.barHeight)
-                    }
-                }
-            }
+        Places(items: devices ?? [], count: places, note: devices == nil ? Format.missing : "no devices") { device in
+            DeviceRow(device: device)
+            ThinBar(fraction: device.fraction, hasRedZone: false)
         }
     }
 }

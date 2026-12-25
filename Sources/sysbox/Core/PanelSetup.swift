@@ -25,7 +25,7 @@ struct PanelSetup: Equatable {
         init(_ module: any StatModule, isOn: Bool) {
             let elements = module.elements
             self.init(
-                id: module.id, isOn: isOn, defaults: elements.filter(\.replaces.isEmpty).map(\.id), all: elements.map(\.id),
+                id: module.id, isOn: isOn, defaults: elements.filter { !$0.startsHidden }.map(\.id), all: elements.map(\.id),
                 replaces: Dictionary(uniqueKeysWithValues: elements.filter { !$0.replaces.isEmpty }.map { ($0.id, $0.replaces) })
             )
         }

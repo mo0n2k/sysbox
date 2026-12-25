@@ -82,10 +82,10 @@ import Testing
 
     @Test func moreDevicesThanPlacesAreCounted() {
         let devices = (1...6).map { DeviceBattery(label: "\($0)", fraction: 1) }
-        #expect(DeviceRows.fit(devices, places: 4).shown.map(\.label) == ["1", "2", "3"])
-        #expect(DeviceRows.fit(devices, places: 4).hidden == 3)
-        #expect(DeviceRows.fit(devices, places: 6).hidden == 0)
-        #expect(DeviceRows.fit([], places: 4).shown.isEmpty)
+        #expect(PlaceList<DeviceBattery, EmptyView>.fit(devices, count: 4).shown.map(\.label) == ["1", "2", "3"])
+        #expect(PlaceList<DeviceBattery, EmptyView>.fit(devices, count: 4).hidden == 3)
+        #expect(PlaceList<DeviceBattery, EmptyView>.fit(devices, count: 6).hidden == 0)
+        #expect(PlaceList<DeviceBattery, EmptyView>.fit([], count: 4).shown.isEmpty)
     }
 }
 
