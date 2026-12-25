@@ -7,9 +7,21 @@ struct CustomizeView: View {
     var body: some View {
         HStack(spacing: 0) {
             VStack(spacing: 0) {
-                PartsList(customizer: customizer)
+                Picker("section", selection: Binding { customizer.section } set: { customizer.section = $0 }) {
+                    ForEach(Customizer.Section.allCases, id: \.self) { Text($0.rawValue) }
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .padding(12)
                 Divider()
-                DisplayChoices(customizer: customizer).padding(16)
+                switch customizer.section {
+                case .parts:
+                    PartsList(customizer: customizer)
+                    Divider()
+                    DisplayChoices(customizer: customizer).padding(16)
+                case .look:
+                    LookChoices(customizer: customizer)
+                }
             }
             .frame(width: 300)
             Divider()
@@ -22,7 +34,7 @@ struct CustomizeView: View {
         .background(Color(white: 0.11))
         .overlay { DragOverlay(customizer: customizer) }
         .coordinateSpace(.named(Self.space))
-        .tint(Theme.accent)
+        .tint(Theme.standard.accent)
     }
 }
 
@@ -41,7 +53,7 @@ private struct PartsList: View {
                     VStack(alignment: .leading, spacing: 8) {
                         Toggle(isOn: shown(part)) {
                             Text(module.title)
-                                .font(Theme.headerFont)
+                                .font(Theme.standard.headerFont)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 .overlay(surface(part))
                         }
@@ -87,11 +99,11 @@ private struct ChipStyle: ToggleStyle {
                 Image(systemName: configuration.isOn ? "checkmark" : "plus").font(.system(size: 8, weight: .bold))
                 configuration.label
             }
-            .font(Theme.font)
+            .font(Theme.standard.font)
             .padding(.horizontal, 8)
             .frame(height: 20)
-            .foregroundStyle(configuration.isOn ? Theme.accent : Theme.dimText)
-            .background(Capsule().fill(configuration.isOn ? Theme.accent.opacity(0.16) : .white.opacity(0.06)))
+            .foregroundStyle(configuration.isOn ? Theme.standard.accent : Theme.standard.dimText)
+            .background(Capsule().fill(configuration.isOn ? Theme.standard.accent.opacity(0.16) : .white.opacity(0.06)))
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)
@@ -111,7 +123,7 @@ private struct DisplayChoices: View {
                 DisplayOptions.graphLength(readings: $0, refreshSeconds: customizer.setup.refreshSeconds)
             }
         }
-        .font(Theme.font)
+        .font(Theme.standard.font)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
@@ -144,7 +156,7 @@ private struct Toolbar: View {
             button("move down (⌘↓)", "arrow.down", canMove(1)) { customizer.moveSelection(by: 1) }
             button("remove (delete)", "minus.circle", customizer.selection != nil) { customizer.removeSelection() }
             Text(customizer.selection.map(customizer.title) ?? "changes show on your desktop right away")
-                .font(Theme.font)
+                .font(Theme.standard.font)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
             Spacer()
@@ -156,7 +168,7 @@ private struct Toolbar: View {
         ) {
             Button("Reset", role: .destructive) { customizer.reset() }
         } message: {
-            Text("This resets the stats, their order, units, refresh rate and graph length. You can undo it while sysbox is running.")
+            Text("This resets the stats, their order, the look, units, refresh rate and graph length. Saved themes stay. You can undo it while sysbox is running.")
         }
     }
 
@@ -182,12 +194,12 @@ private struct Preview: View {
             let scale = min(1, (proxy.size.width - 48) / size.width, (proxy.size.height - 48) / size.height)
             Group {
                 if customizer.columns.isEmpty {
-                    RoundedRectangle(cornerRadius: Theme.cornerRadius)
-                        .strokeBorder(Theme.accent.opacity(customizer.drag?.slot == nil ? 0.3 : 1), style: StrokeStyle(dash: [6]))
-                        .overlay(Text("drag something here").font(Theme.font).foregroundStyle(Theme.dimText))
+                    RoundedRectangle(cornerRadius: Theme.standard.cornerRadius)
+                        .strokeBorder(Theme.standard.accent.opacity(customizer.drag?.slot == nil ? 0.3 : 1), style: StrokeStyle(dash: [6]))
+                        .overlay(Text("drag something here").font(Theme.standard.font).foregroundStyle(Theme.standard.dimText))
                         .frame(width: size.width, height: size.height)
                 } else {
-                    PanelView(columns: customizer.columns, display: customizer.setup.display, customizer: customizer)
+                    PanelView(columns: customizer.columns, display: customizer.setup.display, theme: customizer.setup.theme, customizer: customizer)
                 }
             }
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(CustomizeView.space)) } action: { frame in
@@ -219,7 +231,7 @@ private struct DragOverlay: View {
             ZStack(alignment: .topLeading) {
                 if let line = drag.slot?.line, line.width > 0 {
                     Capsule()
-                        .fill(Theme.accent)
+                        .fill(Theme.standard.accent)
                         .frame(width: line.width, height: 3)
                         .offset(x: line.minX, y: line.midY - 1.5)
                 }
@@ -227,11 +239,11 @@ private struct DragOverlay: View {
                     isRemoving ? "remove \(customizer.title(of: drag.part))" : customizer.title(of: drag.part),
                     systemImage: isRemoving ? "minus.circle.fill" : "plus.circle.fill"
                 )
-                .font(Theme.font)
+                .font(Theme.standard.font)
                 .padding(.horizontal, 10)
                 .frame(height: 26)
-                .foregroundStyle(isRemoving ? Color.red : Theme.accent)
-                .background(Capsule().fill(Color(white: 0.08)).stroke(Theme.border))
+                .foregroundStyle(isRemoving ? Color.red : Theme.standard.accent)
+                .background(Capsule().fill(Color(white: 0.08)).stroke(Theme.standard.borderColor))
                 .fixedSize()
                 .offset(x: drag.location.x + 12, y: drag.location.y + 8)
             }

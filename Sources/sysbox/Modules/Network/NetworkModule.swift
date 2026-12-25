@@ -41,8 +41,8 @@ final class NetworkModule: StatModule {
 extension NetworkModule {
     var elements: [StatElement] {
         [
-            StatElement("title") { StatHeader(label: "network", value: "") },
-            StatElement("graph") { HistoryGraph(history: self.history, leastTop: 100_000) },
+            StatElement("title", .header) { StatHeader(label: "network", value: "") },
+            StatElement("graph", .graph) { HistoryGraph(history: self.history, leastTop: 100_000) },
             StatElement("download") { SpeedRow(label: "download", bytesPerSecond: self.speed?.incoming) },
             StatElement("upload") { SpeedRow(label: "upload", bytesPerSecond: self.speed?.outgoing) },
             StatElement("speedPair", title: "up / down", replaces: ["download", "upload"]) {
@@ -57,8 +57,8 @@ extension NetworkModule {
             StatElement("totalPair", title: "total up / down", replaces: ["downloaded", "uploaded"]) {
                 PairRow(
                     label: "total",
-                    first: .init(text: Format.shortBytes(self.total.map { Double($0.outgoing) }), name: "up", width: 7),
-                    second: .init(text: Format.shortBytes(self.total.map { Double($0.incoming) }), name: "down", width: 7)
+                    first: .init(text: Format.shortBytes(self.total.map { Double($0.outgoing) }), name: "up", widest: "88.8 MB"),
+                    second: .init(text: Format.shortBytes(self.total.map { Double($0.incoming) }), name: "down", widest: "88.8 MB")
                 )
             },
             StatElement("address", title: "local ip") {

@@ -3,34 +3,44 @@ import SwiftUI
 // Every piece has a fixed height and values are right-aligned in a fixed-width
 // panel, so changing numbers never move anything else.
 
+/// Rows that belong together, spaced like the rows around them.
+struct Rows<Content: View>: View {
+    @ViewBuilder let content: Content
+    @Environment(\.theme) private var theme
+
+    var body: some View { VStack(spacing: theme.rowSpacing) { content } }
+}
+
 struct StatHeader: View {
     let label: String
     let value: String
+    @Environment(\.theme) private var theme
 
     var body: some View {
         HStack(spacing: 0) {
-            Text(label).foregroundStyle(Theme.accent)
+            Text(label).foregroundStyle(theme.accent)
             Spacer(minLength: 0)
             Text(value)
         }
-        .font(Theme.headerFont)
+        .font(theme.headerFont)
         .lineLimit(1)
-        .frame(height: 16)
+        .frame(height: theme.headerHeight)
     }
 }
 
 struct StatRow: View {
     let label: String
     let value: String
+    @Environment(\.theme) private var theme
 
     var body: some View {
         HStack(spacing: 0) {
-            Text(label).foregroundStyle(Theme.dimText).truncationMode(.tail)
+            Text(label).foregroundStyle(theme.dimText).truncationMode(.tail)
             Spacer(minLength: 8)
             Text(value).layoutPriority(1)
         }
         .lineLimit(1)
-        .frame(height: Theme.rowHeight)
+        .frame(height: theme.rowHeight)
     }
 }
 
@@ -55,33 +65,37 @@ struct SpeedRow: View {
     }
 }
 
-/// Two values on one line, such as "41 KB/s up / 2.14 MB/s down". Every value fills
-/// a slot of `width` characters, so the line always has the same length and never moves.
+/// Two values on one line, such as "41 KB/s up / 2.14 MB/s down". Every value has a
+/// slot as wide as its widest text, so nothing moves. The line shrinks to fit the panel.
 struct PairRow: View {
     struct Value {
         let text: String
         let name: String
-        let width: Int
-
-        var padded: String { String(repeating: " ", count: max(width - text.count, 0)) + text }
+        let widest: String
     }
 
     var label: String?
     let first: Value
     let second: Value
+    @Environment(\.theme) private var theme
 
     var body: some View {
+        let texts = [first.widest, " \(first.name) / ", second.widest, " \(second.name)"] + (label.map { [$0 + "  "] } ?? [])
+        let widths = texts.map { FontCache.width(of: $0, theme.typeface, size: theme.textSize) }
+        let scale = min(1, theme.columnWidth / widths.reduce(0, +))
         HStack(spacing: 0) {
-            if let label { Text(label).foregroundStyle(Theme.dimText) }
+            if let label { Text(label).foregroundStyle(theme.dimText) }
             Spacer(minLength: 0)
-            Text("\(first.padded)\(dim(" \(first.name) / "))\(second.padded)\(dim(" \(second.name)"))")
+            Text(first.text).frame(width: widths[0] * scale, alignment: .trailing)
+            Text(texts[1]).foregroundStyle(theme.dimText)
+            Text(second.text).frame(width: widths[2] * scale, alignment: .trailing)
+            Text(texts[3]).foregroundStyle(theme.dimText)
         }
+        .font(scale < 1 ? Font(FontCache.font(theme.typeface, size: theme.textSize * scale)) : theme.font)
         .lineLimit(1)
-        .minimumScaleFactor(0.5)
-        .frame(height: Theme.rowHeight)
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(height: theme.rowHeight)
     }
-
-    private func dim(_ text: String) -> Text { Text(text).foregroundStyle(Theme.dimText) }
 }
 
 struct SpeedPairRow: View {
@@ -94,7 +108,7 @@ struct SpeedPairRow: View {
     }
 
     private func value(_ speed: (bytesPerSecond: Double?, name: String)) -> PairRow.Value {
-        PairRow.Value(text: Format.shortSpeed(speed.bytesPerSecond, unit: display.speed), name: speed.name, width: 9)
+        PairRow.Value(text: Format.shortSpeed(speed.bytesPerSecond, unit: display.speed), name: speed.name, widest: "88.8 MB/s")
     }
 }
 
@@ -104,10 +118,10 @@ struct TemperaturePairRow: View {
 
     var body: some View {
         PairRow(
-            first: .init(text: Format.temperature(reading.cpu, unit: display.temperature), name: "cpu", width: 5),
+            first: .init(text: Format.temperature(reading.cpu, unit: display.temperature), name: "cpu", widest: "188°C"),
             second: .init(
                 text: reading.isGPUAsleep ? "idle" : Format.temperature(reading.gpu, unit: display.temperature),
-                name: "gpu", width: 5
+                name: "gpu", widest: "188°C"
             )
         )
     }
@@ -115,20 +129,23 @@ struct TemperaturePairRow: View {
 
 struct CoreGroupRow: View {
     let group: CoreGroup
+    @Environment(\.theme) private var theme
 
     var body: some View {
         HStack(spacing: 0) {
-            Text(group.label).foregroundStyle(Theme.dimText)
+            Text(group.label).foregroundStyle(theme.dimText)
             Spacer(minLength: 0)
             CoreBars(cores: group.cores)
-            Text(Format.percent(group.average)).frame(width: 40, alignment: .trailing)
+            Text(Format.percent(group.average))
+                .frame(width: FontCache.width(of: " 100%", theme.typeface, size: theme.textSize) + 6, alignment: .trailing)
         }
-        .frame(height: Theme.rowHeight)
+        .frame(height: theme.rowHeight)
     }
 }
 
 struct ThinBar: View {
     let fraction: Double?
+    @Environment(\.theme) private var theme
 
     var body: some View {
         ShapeDrawing { size in
@@ -144,7 +161,7 @@ struct ThinBar: View {
                 solid: fraction.map { bar(size.width * min(max($0, 0), 1)) }
             )
         }
-        .frame(height: 3)
+        .frame(height: theme.barHeight)
         .accessibilityHidden(true)
     }
 }
@@ -152,8 +169,9 @@ struct ThinBar: View {
 /// One small upright bar per core.
 struct CoreBars: View {
     let cores: [Double?]
-    private let barWidth: CGFloat = 5
-    private let gap: CGFloat = 4
+    @Environment(\.theme) private var theme
+    private var barWidth: CGFloat { (theme.rowHeight * 5 / 14).rounded() }
+    private var gap: CGFloat { (theme.rowHeight * 4 / 14).rounded() }
 
     var body: some View {
         ShapeDrawing { size in
@@ -167,7 +185,7 @@ struct CoreBars: View {
             }
             return ShapeContents(track: track, solid: solid)
         }
-        .frame(width: CGFloat(cores.count) * (barWidth + gap) - gap, height: 12)
+        .frame(width: CGFloat(cores.count) * (barWidth + gap) - gap, height: theme.rowHeight - 2)
         .accessibilityHidden(true)
     }
 }
@@ -179,6 +197,7 @@ struct HistoryGraph: View {
     let history: History
     var leastTop: Double?
     @Environment(\.display) private var display
+    @Environment(\.theme) private var theme
 
     var body: some View {
         let readings = display.graphReadings
@@ -207,7 +226,7 @@ struct HistoryGraph: View {
             }
             return ShapeContents(area: area, line: line)
         }
-        .frame(height: 28)
+        .frame(height: theme.graphHeight)
         .accessibilityHidden(true)
     }
 }

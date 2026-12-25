@@ -60,20 +60,18 @@ final class CPUModule: StatModule {
 extension CPUModule {
     var elements: [StatElement] {
         [
-            StatElement("number") { StatHeader(label: "cpu", value: Format.percent(self.usage?.total)) },
-            StatElement("bar") { ThinBar(fraction: self.usage?.total) },
-            StatElement("graph") { HistoryGraph(history: self.history) },
-            StatElement("cores") {
-                VStack(spacing: Theme.rowSpacing) {
-                    ForEach(self.groups, id: \.label) { CoreGroupRow(group: $0) }
-                }
+            StatElement("number", .header) { StatHeader(label: "cpu", value: Format.percent(self.usage?.total)) },
+            StatElement("bar", .bar) { ThinBar(fraction: self.usage?.total) },
+            StatElement("graph", .graph) { HistoryGraph(history: self.history) },
+            StatElement("cores", .rows(self.groups.count)) {
+                Rows { ForEach(self.groups, id: \.label) { CoreGroupRow(group: $0) } }
             },
             StatElement("performanceClock") { StatRow(label: "performance clock", value: Format.clock(megahertz: self.clocks?.performance)) },
             StatElement("efficiencyClock") { StatRow(label: "efficiency clock", value: Format.clock(megahertz: self.clocks?.efficiency)) },
             StatElement("clockPair", title: "both clocks", replaces: ["performanceClock", "efficiencyClock"]) {
                 PairRow(
-                    first: .init(text: Format.clock(megahertz: self.clocks?.performance), name: "perf", width: 8),
-                    second: .init(text: Format.clock(megahertz: self.clocks?.efficiency), name: "eff", width: 8)
+                    first: .init(text: Format.clock(megahertz: self.clocks?.performance), name: "perf", widest: "8.88 GHz"),
+                    second: .init(text: Format.clock(megahertz: self.clocks?.efficiency), name: "eff", widest: "8.88 GHz")
                 )
             },
             StatElement("load") {

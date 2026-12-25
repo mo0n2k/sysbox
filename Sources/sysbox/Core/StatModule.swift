@@ -28,18 +28,34 @@ extension StatModule {
 
 /// One part of a module, such as its number, bar, graph or a row.
 struct StatElement: Identifiable {
+    /// Decides the height, which must not depend on the readings.
+    enum Kind: Equatable {
+        case header, bar, graph, rows(Int)
+
+        func height(_ theme: Theme) -> CGFloat {
+            switch self {
+            case .header: theme.headerHeight
+            case .bar: theme.barHeight
+            case .graph: theme.graphHeight
+            case .rows(let count): theme.rowHeight * CGFloat(count) + theme.rowSpacing * CGFloat(max(count - 1, 0))
+            }
+        }
+    }
+
     /// Unique within its module. Saved layouts use it, so never rename it.
     let id: String
     /// Shown in the customize window.
     let title: String
     /// The elements this one can stand in for. Such an element starts hidden.
     let replaces: [String]
+    let kind: Kind
     let content: @MainActor () -> AnyView
 
-    init<Content: View>(_ id: String, title: String? = nil, replaces: [String] = [], @ViewBuilder content: @escaping @MainActor () -> Content) {
+    init<Content: View>(_ id: String, _ kind: Kind = .rows(1), title: String? = nil, replaces: [String] = [], @ViewBuilder content: @escaping @MainActor () -> Content) {
         self.id = id
         self.title = title ?? id.replacing(/[A-Z]/) { " " + $0.output.lowercased() }
         self.replaces = replaces
+        self.kind = kind
         self.content = { AnyView(content()) }
     }
 }

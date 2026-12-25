@@ -34,6 +34,7 @@ struct PanelSetup: Equatable {
     /// Every module, in panel order. Modules that are off keep their place and parts.
     var modules: [Module]
     var display = DisplayOptions()
+    var theme = Theme()
     var refreshSeconds = 2
 
     var on: [Module] { modules.filter(\.isOn) }

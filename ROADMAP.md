@@ -9,7 +9,9 @@
       and border, colors, fonts, sizes, spacing, panel width, separate panels and
       other layouts, themes with import and export
 - [ ] **Phase 6:** app icon, launch at login, project page with screenshots, first
-      release
+      release, and updates inside the app: it looks for new GitHub releases,
+      checks each update's signature before installing it and keeps all settings,
+      with a switch to turn this off
 
 ## Ideas
 

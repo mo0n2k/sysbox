@@ -17,6 +17,7 @@ struct ShapeDrawing: NSViewRepresentable {
 
     func updateNSView(_ view: ShapeLayerView, context: Context) {
         view.contents = contents
+        view.setColors(accent: context.environment.theme.accent, track: context.environment.theme.track)
         view.redraw()
     }
 }
@@ -32,16 +33,23 @@ final class ShapeLayerView: NSView {
     init() {
         super.init(frame: .zero)
         wantsLayer = true
-        track.fillColor = NSColor(Theme.track).cgColor
-        solid.fillColor = NSColor(Theme.accent).cgColor
-        area.fillColor = NSColor(Theme.accent.opacity(0.14)).cgColor
         line.fillColor = nil
-        line.strokeColor = NSColor(Theme.accent.opacity(0.85)).cgColor
         line.lineWidth = 1
         for shape in [track, solid, area, line] {
-            shape.actions = ["path": NSNull(), "contentsScale": NSNull()]
+            shape.actions = ["path", "contentsScale", "fillColor", "strokeColor"].reduce(into: [:]) { $0[$1] = NSNull() }
             layer?.addSublayer(shape)
         }
+    }
+
+    private var colors: [Color] = []
+
+    func setColors(accent: Color, track trackColor: Color) {
+        guard colors != [accent, trackColor] else { return }
+        colors = [accent, trackColor]
+        track.fillColor = NSColor(trackColor).cgColor
+        solid.fillColor = NSColor(accent).cgColor
+        area.fillColor = NSColor(accent.opacity(0.14)).cgColor
+        line.strokeColor = NSColor(accent.opacity(0.85)).cgColor
     }
 
     @available(*, unavailable)

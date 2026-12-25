@@ -65,7 +65,7 @@ import Testing
         let screen = try #require(NSScreen.screens.first).visibleFrame
         #expect(screen.contains(panel.window.frame))
         let empty = panel.window.frame.size
-        #expect(empty.width >= Theme.columnWidth + 2 * Theme.padding)
+        #expect(empty.width >= Theme.standard.columnWidth + 2 * Theme.standard.padding)
         monitor.refresh()
         try await Task.sleep(for: .milliseconds(200))
         monitor.refresh()
@@ -138,6 +138,11 @@ import Testing
         #expect(settings.panelTopLeft == CGPoint(x: start.x, y: start.y + panel.window.frame.height))
     }
 
+    /// The panel glides for 0.18 s, longer when other tests keep the main thread busy.
+    private func glided(_ isThere: () -> Bool) async throws {
+        for _ in 0..<60 where !isThere() { try await Task.sleep(for: .milliseconds(50)) }
+    }
+
     @Test func snappingFollowsTheSettingAndTheLock() async throws {
         let off = ["gpu", "temperature", "battery", "network"].map { ("module.\($0).enabled", false) }
         let store = MemoryStore(Dictionary(uniqueKeysWithValues: off))
@@ -150,14 +155,14 @@ import Testing
         let start = CGPoint(x: screen.minX + 60, y: screen.minY + 70 + panel.window.frame.height)
         settings.panelTopLeft = start
         panel.update()
-        try await Task.sleep(for: .milliseconds(400))
+        try await glided { CGPoint(x: panel.window.frame.minX, y: panel.window.frame.maxY) == start }
         panel.setSnapping(true)
         #expect(settings.snapSpot == nil)
         #expect(CGPoint(x: panel.window.frame.minX, y: panel.window.frame.maxY) == start)
 
         settings.isLocked = false
         panel.update()
-        try await Task.sleep(for: .milliseconds(400))
+        try await glided { panel.window.frame.origin == expected(.bottomLeft) }
         #expect(settings.snapSpot == .bottomLeft)
         #expect(panel.window.frame.origin == expected(.bottomLeft))
 

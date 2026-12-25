@@ -18,8 +18,8 @@ final class BatteryModule: StatModule {
 extension BatteryModule {
     var elements: [StatElement] {
         [
-            StatElement("number") { StatHeader(label: "battery", value: Format.percent(self.reading.fraction)) },
-            StatElement("bar") { ThinBar(fraction: self.reading.fraction) },
+            StatElement("number", .header) { StatHeader(label: "battery", value: Format.percent(self.reading.fraction)) },
+            StatElement("bar", .bar) { ThinBar(fraction: self.reading.fraction) },
             StatElement("state") { StatRow(label: "state", value: self.reading.state?.rawValue ?? Format.missing) },
             StatElement("timeLeft") {
                 StatRow(

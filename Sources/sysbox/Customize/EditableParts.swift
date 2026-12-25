@@ -7,7 +7,7 @@ extension View {
             .overlay(alignment: .leading) {
                 // Sits in the panel's margin, so the preview stays true to the desktop.
                 Capsule()
-                    .fill(Theme.accent.opacity(customizer.selection == part ? 0.9 : 0.35))
+                    .fill(Theme.standard.accent.opacity(customizer.selection == part ? 0.9 : 0.35))
                     .frame(width: 4)
                     .modifier(Accessible(part: part, title: "\(block.title), whole module", customizer: customizer))
                     .offset(x: -11)
@@ -34,7 +34,7 @@ private struct Tracked: ViewModifier {
             .opacity(customizer.drag?.part == part ? 0.3 : 1)
             .overlay {
                 RoundedRectangle(cornerRadius: 4)
-                    .strokeBorder(Theme.accent, lineWidth: isSelected ? 1 : 0)
+                    .strokeBorder(Theme.standard.accent, lineWidth: isSelected ? 1 : 0)
                     .padding(-3)
             }
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(CustomizeView.space)) } action: { frame in

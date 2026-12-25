@@ -8,7 +8,6 @@ final class DesktopPanel {
     private let settings: Settings
     private let monitor: Monitor
     private let content: DraggableHostingView
-    private var heights: [String: CGFloat] = [:]
     /// What the panel shows. Empty while every module is off.
     private(set) var columns: [[PanelBlock]] = []
     var onUpdate: (() -> Void)?
@@ -46,12 +45,12 @@ final class DesktopPanel {
 
         let setup = settings.setup(for: monitor.modules)
         for module in monitor.modules { module.use(Set(setup[module.id]?.shown ?? [])) }
-        columns = columns(of: PanelBlock.all(in: setup, modules: monitor.modules))
+        columns = columns(of: PanelBlock.all(in: setup, modules: monitor.modules), theme: setup.theme)
         guard !columns.isEmpty else {
             window.orderOut(nil)
             return
         }
-        content.rootView = PanelView(columns: columns, display: setup.display)
+        content.rootView = PanelView(columns: columns, display: setup.display, theme: setup.theme)
         content.layoutSubtreeIfNeeded()
         let size = content.fittingSize
         // The saved position is kept even when its screen is missing, so the panel
@@ -74,29 +73,15 @@ final class DesktopPanel {
     }
 
     /// One column, or as many as it takes to fit on the panel's screen.
-    private func columns(of blocks: [PanelBlock]) -> [[PanelBlock]] {
-        let heights = blocks.map(height)
+    private func columns(of blocks: [PanelBlock], theme: Theme) -> [[PanelBlock]] {
+        let heights = blocks.map { $0.height(theme) }
         var place = window.frame
         if let saved = settings.panelTopLeft { place.origin = CGPoint(x: saved.x, y: saved.y - 100) }
-        place.size = CGSize(width: Theme.columnWidth, height: 100)
+        place.size = CGSize(width: theme.columnWidth, height: 100)
         let screen = PanelPlacement.screen(for: place, screens: screens)
-        let room = (screen?.height ?? .infinity) - 2 * (PanelPlacement.margin + Theme.padding)
-        return ColumnLayout.split(heights: heights, spacing: Theme.moduleSpacing, limit: room)
+        let room = (screen?.height ?? .infinity) - 2 * (PanelPlacement.margin + theme.padding)
+        return ColumnLayout.split(heights: heights, spacing: theme.moduleSpacing, limit: room)
             .map { $0.map { blocks[$0] } }
-    }
-
-    /// Elements have fixed heights, so each is measured once. A measuring view keeps
-    /// watching its module, so making new ones each time would add up.
-    private func height(of block: PanelBlock) -> CGFloat {
-        let elements = block.elements.map { element in
-            let key = "\(block.id).\(element.id)"
-            if let known = heights[key] { return known }
-            let view = ElementView(element: element).font(Theme.font).frame(width: Theme.columnWidth)
-            let height = autoreleasepool { NSHostingView(rootView: view).fittingSize.height }
-            heights[key] = height
-            return height
-        }
-        return elements.reduce(0, +) + Theme.rowSpacing * CGFloat(max(elements.count - 1, 0))
     }
 
     func setSnapping(_ on: Bool) {

@@ -12,6 +12,10 @@ struct PanelPart: Hashable {
 @MainActor
 @Observable
 final class Customizer {
+    enum Section: String, CaseIterable {
+        case parts, look
+    }
+
     struct Drag {
         var part: PanelPart
         var isFromPanel: Bool
@@ -26,8 +30,16 @@ final class Customizer {
     private var undoStack: [PanelSetup] = []
     private var redoStack: [PanelSetup] = []
     var selection: PanelPart?
+    var section = Section.parts
     private(set) var drag: Drag?
     var isConfirmingReset = false
+    var savedThemes: [NamedTheme] {
+        didSet { settings.savedThemes = savedThemes }
+    }
+    var themeName = ""
+    var themeMessage: String?
+    /// The slider or color that is being changed, so that one drag is one step to undo.
+    @ObservationIgnored private var joined: (what: String, time: ContinuousClock.Instant)?
 
     /// Where everything is in the customize window.
     @ObservationIgnored var frames: [PanelPart: CGRect] = [:]
@@ -43,6 +55,7 @@ final class Customizer {
         self.settings = settings
         self.panel = panel
         setup = settings.setup(for: monitor.modules)
+        savedThemes = settings.savedThemes
         panel.onUpdate = { [weak self] in self?.panelUpdated() }
         panelUpdated()
     }
@@ -59,11 +72,14 @@ final class Customizer {
     var canUndo: Bool { !undoStack.isEmpty }
     var canRedo: Bool { !redoStack.isEmpty }
 
-    func change(_ edit: (inout PanelSetup) -> Void) {
+    /// Changes with the same `joining` name in quick succession become one step to undo.
+    func change(joining what: String? = nil, _ edit: (inout PanelSetup) -> Void) {
         var new = setup
         edit(&new)
         guard new != setup else { return }
-        undoStack.append(setup)
+        let continues = what != nil && joined?.what == what && joined.map { $0.time.duration(to: .now) < .seconds(1) } == true
+        joined = what.map { ($0, .now) }
+        if !continues { undoStack.append(setup) }
         if undoStack.count > 100 { undoStack.removeFirst() }
         redoStack = []
         apply(new)
@@ -71,6 +87,7 @@ final class Customizer {
 
     func undo() {
         guard let last = undoStack.popLast() else { return }
+        joined = nil
         redoStack.append(setup)
         apply(last)
     }
@@ -92,6 +109,7 @@ final class Customizer {
         setup = new
         if new.modules != old.modules { settings.saveLayout(new) }
         settings.display = new.display
+        if new.theme != old.theme { settings.theme = new.theme }
         if new.refreshSeconds != old.refreshSeconds { monitor.setRefresh(seconds: new.refreshSeconds) }
         for module in monitor.modules where new[module.id]?.isOn != old[module.id]?.isOn {
             monitor.setEnabled(new[module.id]?.isOn == true, for: module)

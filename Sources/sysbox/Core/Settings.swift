@@ -101,6 +101,7 @@ final class Settings {
                 return entry
             },
             display: display,
+            theme: theme,
             refreshSeconds: refreshSeconds
         )
     }
@@ -114,6 +115,25 @@ final class Settings {
             hidden[module.id] = module.defaults.filter { !module.shown.contains($0) }
         }
         store.set(["order": setup.modules.map(\.id), "shown": shown, "hidden": hidden] as [String: Any], forKey: Self.layoutKey)
+    }
+
+    /// As with the layout, the names carry the format's version.
+    var theme: Theme {
+        get { (store.object(forKey: "theme.v1") as? [String: Any]).map(Theme.init(dictionary:)) ?? Theme() }
+        set { store.set(newValue.dictionary, forKey: "theme.v1") }
+    }
+
+    var savedThemes: [NamedTheme] {
+        get {
+            (store.object(forKey: "themes.saved.v1") as? [Any] ?? []).compactMap { value in
+                guard let values = value as? [String: Any],
+                      let name = (values["name"] as? String).flatMap(NamedTheme.cleanName) else { return nil }
+                return NamedTheme(name: name, theme: Theme(dictionary: values))
+            }
+        }
+        set {
+            store.set(newValue.map { $0.theme.dictionary.merging(["name": $0.name]) { $1 } }, forKey: "themes.saved.v1")
+        }
     }
 
     var display: DisplayOptions {

@@ -160,7 +160,6 @@ import Testing
             #expect(Format.shortBytes(value).count <= 7)
             if power < 11.9 { #expect(Format.shortSpeed(value).count <= 9 && Format.shortSpeed(value / 8, unit: .bits).count <= 9) }
         }
-        #expect(PairRow.Value(text: "n/a", name: "up", width: 9).padded.count == 9)
     }
 
     @MainActor
@@ -384,6 +383,42 @@ import Testing
         try snapshot(panel.window, "SYSBOX_SNAPSHOT_PAIRS")
     }
 
+    @Test func themesApplySaveAndUndo() throws {
+        defer { panel.window.orderOut(nil) }
+        let start = customizer.setup
+        for size in stride(from: 11.0, through: 16, by: 0.5) { customizer.change(joining: "size") { $0.theme.textSize = size } }
+        #expect(panel.window.frame.width > 300)
+        customizer.undo()
+        #expect(customizer.setup == start)
+        #expect(!customizer.canUndo)
+
+        customizer.change { $0.theme = NamedTheme.builtIn[1].theme }
+        customizer.themeName = "sysbox"
+        customizer.saveTheme()
+        #expect(customizer.savedThemes.isEmpty)
+        customizer.themeName = " mine "
+        customizer.saveTheme()
+        let settings = Settings(store: store)
+        #expect(settings.savedThemes == [NamedTheme(name: "mine", theme: NamedTheme.builtIn[1].theme)])
+        #expect(settings.setup(for: monitor.modules) == customizer.setup)
+
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appending(path: "theme.json")
+        try Data("nonsense".utf8).write(to: file)
+        let before = customizer.setup
+        customizer.importTheme(from: file)
+        #expect(customizer.setup == before)
+        #expect(customizer.savedThemes.count == 1)
+        try ThemeFile.data(for: NamedTheme(name: "mine", theme: NamedTheme.builtIn[2].theme)).write(to: file)
+        customizer.importTheme(from: file)
+        #expect(customizer.savedThemes.map(\.name) == ["mine", "mine 2"])
+        #expect(customizer.setup.theme == NamedTheme.builtIn[2].theme)
+        customizer.deleteTheme("mine")
+        #expect(customizer.savedThemes.map(\.name) == ["mine 2"])
+    }
+
     @Test func clocksAreReadOnlyWhileShown() async throws {
         defer { panel.window.orderOut(nil) }
         let cpu = try #require(monitor.modules.lazy.compactMap { $0 as? CPUModule }.first)
@@ -443,6 +478,27 @@ import Testing
         for _ in 0..<20 where view != nil || leaked != nil { try await Task.sleep(for: .milliseconds(100)) }
         #expect(view == nil)
         #expect(leaked == nil)
+    }
+
+    /// SYSBOX_SNAPSHOT_LOOK saves the look tab.
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["SYSBOX_SNAPSHOT_LOOK"] != nil))
+    func renderLookTab() async throws {
+        customizer.section = .look
+        customizer.change { $0.theme = NamedTheme.builtIn[4].theme }
+        monitor.modules.lazy.compactMap { $0 as? NetworkModule }.first?.hidesAddress = true
+        let window = CustomizeWindow(customizer: customizer)
+        window.alphaValue = 0
+        window.ignoresMouseEvents = true
+        window.orderBack(nil)
+        defer {
+            window.close()
+            panel.window.orderOut(nil)
+        }
+        for _ in 0..<10 {
+            monitor.refresh()
+            try await Task.sleep(for: .milliseconds(100))
+        }
+        try snapshot(window, "SYSBOX_SNAPSHOT_LOOK")
     }
 
     private func snapshot(_ window: NSWindow, _ variable: String) throws {

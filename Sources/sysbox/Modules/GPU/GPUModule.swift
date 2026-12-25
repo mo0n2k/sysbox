@@ -30,9 +30,9 @@ final class GPUModule: StatModule {
 extension GPUModule {
     var elements: [StatElement] {
         [
-            StatElement("number") { StatHeader(label: "gpu", value: Format.percent(self.reading?.usage)) },
-            StatElement("bar") { ThinBar(fraction: self.reading?.usage) },
-            StatElement("graph") { HistoryGraph(history: self.history) },
+            StatElement("number", .header) { StatHeader(label: "gpu", value: Format.percent(self.reading?.usage)) },
+            StatElement("bar", .bar) { ThinBar(fraction: self.reading?.usage) },
+            StatElement("graph", .graph) { HistoryGraph(history: self.history) },
             StatElement("clock") { StatRow(label: "clock", value: Format.clock(megahertz: self.reading?.megahertz)) },
         ]
     }

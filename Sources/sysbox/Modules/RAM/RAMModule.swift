@@ -36,15 +36,15 @@ final class RAMModule: StatModule {
 extension RAMModule {
     var elements: [StatElement] {
         [
-            StatElement("number") { StatHeader(label: "ram", value: Format.percent(self.fraction)) },
-            StatElement("bar") { ThinBar(fraction: self.fraction) },
-            StatElement("graph") { HistoryGraph(history: self.history) },
+            StatElement("number", .header) { StatHeader(label: "ram", value: Format.percent(self.fraction)) },
+            StatElement("bar", .bar) { ThinBar(fraction: self.fraction) },
+            StatElement("graph", .graph) { HistoryGraph(history: self.history) },
             StatElement("used") { StatRow(label: "used", value: Format.gigabytes(self.used)) },
             StatElement("total") { StatRow(label: "total", value: Format.gigabytes(self.total)) },
             StatElement("usedPair", title: "used / total", replaces: ["used", "total"]) {
                 PairRow(
-                    first: .init(text: Format.gigabytes(self.used), name: "used", width: 8),
-                    second: .init(text: Format.gigabytes(self.total), name: "total", width: 8)
+                    first: .init(text: Format.gigabytes(self.used), name: "used", widest: "888.8 GB"),
+                    second: .init(text: Format.gigabytes(self.total), name: "total", widest: "888.8 GB")
                 )
             },
             StatElement("pressure") { StatRow(label: "pressure", value: self.pressure?.label ?? Format.missing) },

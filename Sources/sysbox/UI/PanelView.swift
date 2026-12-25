@@ -6,6 +6,10 @@ struct PanelBlock: Identifiable {
     let title: String
     let elements: [StatElement]
 
+    func height(_ theme: Theme) -> CGFloat {
+        elements.reduce(0) { $0 + $1.kind.height(theme) } + theme.rowSpacing * CGFloat(max(elements.count - 1, 0))
+    }
+
     @MainActor
     static func all(in setup: PanelSetup, modules: [any StatModule]) -> [PanelBlock] {
         setup.on.compactMap { entry in
@@ -22,15 +26,14 @@ struct PanelBlock: Identifiable {
 struct PanelView: View {
     var columns: [[PanelBlock]] = []
     var display = DisplayOptions()
+    var theme = Theme()
     /// Set in the customize window, where every part can be dragged.
     var customizer: Customizer?
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: Theme.cornerRadius, style: .continuous)
-        HStack(alignment: .top, spacing: Theme.columnSpacing) {
+        HStack(alignment: .top, spacing: theme.columnSpacing) {
             ForEach(columns.indices, id: \.self) { index in
-                VStack(alignment: .leading, spacing: Theme.moduleSpacing) {
+                VStack(alignment: .leading, spacing: theme.moduleSpacing) {
                     ForEach(columns[index]) { block in
                         if let customizer {
                             BlockView(block: block, customizer: customizer).editable(block, customizer)
@@ -39,25 +42,43 @@ struct PanelView: View {
                         }
                     }
                 }
-                .frame(width: Theme.columnWidth)
+                .frame(width: theme.columnWidth)
             }
         }
-        .font(Theme.font)
-        .foregroundStyle(Theme.text)
+        .font(theme.font)
+        .foregroundStyle(theme.text)
+        .modifier(Outline(color: theme.needsOutline ? theme.outline : nil))
         .environment(\.display, display)
-        .padding(Theme.padding)
-        .background(shape.fill(Theme.background.opacity(reduceTransparency ? 1 : Theme.backgroundOpacity)))
-        .overlay(shape.strokeBorder(Theme.border))
+        .environment(\.theme, theme)
+        .padding(theme.padding)
+        .background(PanelBackground(theme: theme))
         .fixedSize()
+    }
+}
+
+/// Keeps text readable where the wallpaper shows through.
+private struct Outline: ViewModifier {
+    let color: Color?
+
+    func body(content: Content) -> some View {
+        if let color {
+            content
+                .shadow(color: color, radius: 0.6)
+                .shadow(color: color.opacity(0.9), radius: 1.5)
+                .shadow(color: color.opacity(0.6), radius: 5)
+        } else {
+            content
+        }
     }
 }
 
 private struct BlockView: View {
     let block: PanelBlock
     var customizer: Customizer?
+    @Environment(\.theme) private var theme
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.rowSpacing) {
+        VStack(alignment: .leading, spacing: theme.rowSpacing) {
             ForEach(block.elements) { element in
                 if let customizer {
                     ElementView(element: element).editable(element, in: block, customizer)

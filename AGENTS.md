@@ -10,6 +10,8 @@ panel, built with SwiftPM. No third-party dependencies, no WidgetKit.
 - `SYSBOX_SNAPSHOT=/path/panel.png scripts/test.sh --filter newReadings`: save the panel as an image
 - `SYSBOX_SNAPSHOT_CUSTOMIZE=/path/window.png scripts/test.sh --filter dragging`: save
   the customize window as an image
+- `SYSBOX_SNAPSHOT_THEMES=/path/themes.png scripts/test.sh --filter renderThemes`: save
+  every theme on three wallpapers as an image
 - `SYSBOX_COMPARE=1 scripts/test.sh --filter printHardware`: print raw sensors,
   speed tables and state names
 - `SYSBOX_COMPARE=10 scripts/test.sh --filter printReadings`: print readings
@@ -62,8 +64,10 @@ values on one line (`PairRow`). Its text always has the same length.
 
 - Never show a guessed number. A failed reading is `nil` and shows as `n/a`.
 - Modules that are off must not read anything.
-- Changing values must not change the panel's size. `DesktopPanel` measures each
-  module once and relies on that.
+- Changing values must not change the panel's size. Each element's `kind` gives its
+  height, and `ThemeViewTests` checks that against the real view in many themes.
+- The look comes from the `theme` in the environment, never from fixed numbers.
+- Theme files are untrusted: `Theme(dictionary:)` ignores bad values and limits the rest.
 - Never show the local IP address in tests, logs or screenshots.
 - The saved layout lists removed elements too, so that an element added by a newer
   version shows up. A new layout format gets a new key, `panel.layout.v2`, and

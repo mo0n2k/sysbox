@@ -27,14 +27,14 @@ final class StorageModule: StatModule {
 extension StorageModule {
     var elements: [StatElement] {
         [
-            StatElement("number") { StatHeader(label: "storage", value: Format.percent(self.space?.fraction)) },
-            StatElement("bar") { ThinBar(fraction: self.space?.fraction) },
+            StatElement("number", .header) { StatHeader(label: "storage", value: Format.percent(self.space?.fraction)) },
+            StatElement("bar", .bar) { ThinBar(fraction: self.space?.fraction) },
             StatElement("used") { StatRow(label: "used", value: Format.decimalBytes(self.space.map { Double($0.used) })) },
             StatElement("free") { StatRow(label: "free", value: Format.decimalBytes(self.space.map { Double($0.free) })) },
             StatElement("spacePair", title: "used / free", replaces: ["used", "free"]) {
                 PairRow(
-                    first: .init(text: Format.shortBytes(self.space.map { Double($0.used) }), name: "used", width: 7),
-                    second: .init(text: Format.shortBytes(self.space.map { Double($0.free) }), name: "free", width: 7)
+                    first: .init(text: Format.shortBytes(self.space.map { Double($0.used) }), name: "used", widest: "88.8 MB"),
+                    second: .init(text: Format.shortBytes(self.space.map { Double($0.free) }), name: "free", widest: "88.8 MB")
                 )
             },
             StatElement("read") { SpeedRow(label: "read", bytesPerSecond: self.speed?.incoming) },

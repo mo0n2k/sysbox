@@ -3,7 +3,7 @@
 A small live system monitor that sits on your Mac's desktop, above the
 wallpaper and behind your windows. Inspired by Conky.
 
-> Early development. You can build your own panel; colors and themes are next, see
+> Early development. You can build and style your own panel. For what comes next, see
 > the [roadmap](ROADMAP.md). This is not related to the Sysbox container runtime.
 
 ## Screenshots
@@ -29,6 +29,9 @@ _Coming soon._
   parts in, drag them around, and drag them out to remove them. Changes show on
   the desktop right away, and you can undo them. Also there: °C or °F, bytes or
   bits, refresh rate and graph length.
+- **Look:** the "look" tab has ready-made themes, solid, see-through, frosted or no
+  background, colors, fonts, text size, spacing and width. Save your own themes, or
+  share them as small JSON files.
 - **Side by side:** values that belong together also fit on one line, such as
   `41.0 KB/s up / 2.14 MB/s down`. Pick "up / down" and the like in the customize
   window.

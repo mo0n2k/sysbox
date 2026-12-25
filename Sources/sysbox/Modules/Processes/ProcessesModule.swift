@@ -54,12 +54,12 @@ final class ProcessesModule: StatModule {
 extension ProcessesModule {
     var elements: [StatElement] {
         [
-            StatElement("title") { StatHeader(label: "processes", value: "") },
+            StatElement("title", .header) { StatHeader(label: "processes", value: "") },
             StatElement("scope", title: "time span") {
                 StatRow(label: "yours only", value: self.seconds.map { "last \(Int($0.rounded())) s" } ?? Format.missing)
             },
-            StatElement("cpu", title: "top by cpu") { ProcessRows(title: "by cpu", rows: self.byCPU) },
-            StatElement("memory", title: "top by ram") { ProcessRows(title: "by ram", rows: self.byMemory) },
+            StatElement("cpu", .rows(Self.rows + 1), title: "top by cpu") { ProcessRows(title: "by cpu", rows: self.byCPU) },
+            StatElement("memory", .rows(Self.rows + 1), title: "top by ram") { ProcessRows(title: "by ram", rows: self.byMemory) },
         ]
     }
 }
@@ -67,9 +67,10 @@ extension ProcessesModule {
 private struct ProcessRows: View {
     let title: String
     let rows: [ProcessesModule.Row]
+    @Environment(\.theme) private var theme
 
     var body: some View {
-        VStack(spacing: Theme.rowSpacing) {
+        Rows {
             StatRow(label: title, value: "")
             ForEach(0..<ProcessesModule.rows, id: \.self) { index in
                 HStack(spacing: 8) {
@@ -78,7 +79,7 @@ private struct ProcessRows: View {
                     Text(rows.indices.contains(index) ? rows[index].value : "").layoutPriority(1)
                 }
                 .lineLimit(1)
-                .frame(height: Theme.rowHeight)
+                .frame(height: theme.rowHeight)
             }
         }
     }

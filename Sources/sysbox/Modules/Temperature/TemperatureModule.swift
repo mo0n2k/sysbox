@@ -18,7 +18,7 @@ final class TemperatureModule: StatModule {
 extension TemperatureModule {
     var elements: [StatElement] {
         [
-            StatElement("title") { StatHeader(label: "temperature", value: "") },
+            StatElement("title", .header) { StatHeader(label: "temperature", value: "") },
             StatElement("cpu") { TemperatureRow(label: "cpu", celsius: self.reading.cpu) },
             StatElement("gpu") {
                 TemperatureRow(label: "gpu", celsius: self.reading.gpu, isIdle: self.reading.isGPUAsleep)

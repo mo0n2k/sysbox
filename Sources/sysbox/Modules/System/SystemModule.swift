@@ -27,7 +27,7 @@ final class SystemModule: StatModule {
 extension SystemModule {
     var elements: [StatElement] {
         [
-            StatElement("title") { StatHeader(label: "system", value: "") },
+            StatElement("title", .header) { StatHeader(label: "system", value: "") },
             StatElement("date") {
                 StatRow(
                     label: "date",

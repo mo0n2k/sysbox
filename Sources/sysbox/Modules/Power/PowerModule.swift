@@ -23,8 +23,8 @@ final class PowerModule: StatModule {
 extension PowerModule {
     var elements: [StatElement] {
         [
-            StatElement("title") { StatHeader(label: "power", value: "") },
-            StatElement("graph") { HistoryGraph(history: self.history, leastTop: 20) },
+            StatElement("title", .header) { StatHeader(label: "power", value: "") },
+            StatElement("graph", .graph) { HistoryGraph(history: self.history, leastTop: 20) },
             StatElement("wholeMac") { StatRow(label: "whole mac", value: Format.watts(self.watts)) },
         ]
     }
