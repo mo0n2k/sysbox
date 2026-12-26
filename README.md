@@ -125,6 +125,8 @@ Some other numbers need a word too:
     still eject it and a hard disk can sleep.
   - Free space includes what macOS can clear, where the format has that (APFS). Others, such as
     exFAT, show plain free space.
+  - Tested with one external USB SSD (APFS). **Not tested yet:** hard disks, memory cards, and really
+    unplugging a drive while sysbox shows it.
   - Volumes on one APFS drive share its space, so each shows the same free space.
   - Disk images, network drives and hidden volumes are left out. "Read" and "write" are for the
     built-in drive only.
