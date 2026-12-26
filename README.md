@@ -52,9 +52,12 @@ Turn on "animate" in the menu or in "customize…":
 - **gauge:** bars sweep to each new value. The numbers never show anything that wasn't measured.
 - **pixel** and **terminal:** a blinking cursor
 
-You can also pick what moves in any other look. Animation needs some more power, so it runs at
-a low frame rate and stops while the panel is covered, the display sleeps or the screen is locked, in Low Power
+You can also pick what moves in any other look. Animation is off until you turn it on. It runs at a low
+frame rate, and stops while the panel is covered, the display sleeps or the screen is locked, in Low Power
 Mode, and when Reduce Motion is on in the system settings.
+
+**Not measured yet:** how much graphics power and battery animation needs on a visible desktop. If battery life
+matters more to you, leave it off.
 
 ### Layouts
 

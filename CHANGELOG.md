@@ -4,10 +4,12 @@
 
 - **Animated themes:** turn on "animate" in the menu or in "customize…". The glow of neon breathes, the gap
   in outline travels round the line, gauge's bars sweep, and pixel and terminal get a blinking cursor.
-  It's off until you turn it on.
-- New theme, **aurora:** northern lights that drift behind your stats
+  It's off until you turn it on, so this update changes nothing by itself.
+- New theme, **aurora:** northern lights that drift behind your stats. Picking it turns animation on.
 - Animation stops while the panel is covered, the display sleeps or the screen is locked, in Low Power Mode, and
   with Reduce Motion.
+- Good to know: how much graphics power and battery animation needs has **not been measured on a visible
+  desktop yet**. If battery life matters more to you, leave it off.
 
 ## 1.0.4
 
