@@ -2,9 +2,11 @@
 
 ## 1.1.2
 
-- **Much lighter animations** in outline and neon. macOS had to blur every shadow and glow again for each frame, in
-  outline 65 of them. They are now kept as a picture while something moves, so each frame takes about as little work as in aurora.
-- Outline and other looks without a background also take less work to draw when nothing moves.
+- **Much lighter animations.** Measured on a MacBook Air M4 on battery, animated outline used about 2 W more than still outline.
+  Now there is no clear difference. GPU use went from 56% to 12%, with glow from 62% to 15%, and in animated neon from 25% to 13%.
+- Outline also takes less work to draw when nothing moves: GPU use went from 24% to 13%.
+- Why: macOS had to blur every shadow and glow again for each frame, in outline 65 of them. Now they are kept as a
+  picture while something moves.
 - They look the same as before.
 
 ## 1.1.1

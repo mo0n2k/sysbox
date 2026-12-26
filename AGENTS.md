@@ -107,6 +107,8 @@ copy or commit the private key.
   `compositingGroup()` makes that one shadow, and `kept` holds it as a picture (`shouldRasterize`) while something moves
   constantly. GPU time to draw a panel of 250 x 830 once, off screen: outline 11.7 ms before, 2.3 ms still and 0.6 ms while
   animated since; neon 2.9 and 0.9 ms; a theme without shadows 0.7 ms. `ShadowTests` checks that nothing goes round this.
+  On a visible panel with 1.1.2, animated against still: neon +2 points of GPU and +0.1 W (six pairs), outline -1 and -0.2 W,
+  outline with glow +1 and 0 W. Power without a panel varied from 5.7 to 6.5 W, so these are all noise.
   Motion never changes sizes, never shows a number that wasn't measured, and never flashes.
 - Glow and shadows go only on things that don't change, such as headings and the outline.
 - A panel's window is exactly as large as its visible box, so placement, snapping and `CoverCheck`

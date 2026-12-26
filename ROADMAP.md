@@ -15,7 +15,6 @@
 
 ## Ideas
 
-- A lighter travelling gap and breathing glow (see the measurements in the README)
 - Several stats together in one of the separate panels
 - Round gauges and other ways to draw a number
 - Clock speeds on chips that name their core clusters differently (M5 and later)

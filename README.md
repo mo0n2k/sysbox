@@ -56,20 +56,20 @@ You can also pick what moves in any other look. Animation is off until you turn 
 frame rate, and stops while the panel is covered, the display sleeps or the screen is locked, in Low Power
 Mode, and when Reduce Motion is on in the system settings.
 
-What animation costs, measured with version 1.1.1 on a MacBook Air M4, on battery, with one visible panel. Each theme was measured twice for
-8 seconds, so small differences mean nothing:
+What animation costs, measured on a MacBook Air M4, on battery, with one visible panel. Neon and outline were measured with version
+1.1.2, the others with 1.1.1. Each was measured at least twice for 7 to 8 seconds:
 
 | Theme | GPU use, still → animated | Power of the whole Mac |
 | --- | --- | --- |
 | aurora | 11% → 13% | no clear difference |
 | gauge | 11% → 12% | no clear difference |
 | pixel, terminal | 11% → 11% | no clear difference |
-| neon | 12% → 25% | about 0.3 W more |
-| outline | 24% → 56% | about 1.8 W more |
-| outline with glow | 24% → 62% | about 2.2 W more |
+| neon | 11% → 13% | no clear difference |
+| outline | 13% → 12% | no clear difference |
+| outline with glow | 13% → 15% | no clear difference |
 
-Without a panel, the GPU was at 11% and the Mac used about 6 W. So an animated outline shortens battery life by roughly a quarter
-while it is visible. On battery, leave animation off for that theme until a lighter version is out.
+Without a panel, the GPU was at 10 to 11% and the Mac used about 6 W. "No clear difference" means less than what the same measurement
+varied by itself, a few tenths of a watt. Up to version 1.1.1, animated outline took about 2 W more, so update if you use it.
 
 ### Layouts
 
