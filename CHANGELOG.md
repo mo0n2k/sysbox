@@ -18,8 +18,8 @@
 - New theme, **aurora:** northern lights that drift behind your stats. Picking it turns animation on.
 - Animation stops while the panel is covered, the display sleeps or the screen is locked, in Low Power Mode, and
   with Reduce Motion.
-- Good to know: how much graphics power and battery animation needs has **not been measured on a visible
-  desktop yet**. If battery life matters more to you, leave it off.
+- Good to know: this was released before its graphics and battery cost was measured on a visible desktop. The results are in
+  the README: outline is heavy when animated, neon a little, the others are not.
 
 ## 1.0.4
 

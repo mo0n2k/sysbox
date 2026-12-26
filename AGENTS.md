@@ -101,6 +101,9 @@ copy or commit the private key.
   whether anything may. Loops are Core Animation (`Loop`) with a low frame rate, never a timer or SwiftUI
   animation, and start only when `motion` in the environment says so. `MotionPermit` and `CoverCheck` stop them.
   Every frame makes WindowServer draw the panel again, so measure WindowServer and the GPU too, on a visible panel.
+  Measured on an M4 with 1.1.1 (GPU use and whole-Mac power, animated against still): outline +33 points and +1.8 W, outline with
+  glow +38 and +2.2 W, neon +13 and +0.3 W, the others within the noise. Probably every frame draws the soft shadows of
+  text and lines again (`Outline`, `Glow`), so new motion must not make those redraw.
   Motion never changes sizes, never shows a number that wasn't measured, and never flashes.
 - Glow and shadows go only on things that don't change, such as headings and the outline.
 - A panel's window is exactly as large as its visible box, so placement, snapping and `CoverCheck`
