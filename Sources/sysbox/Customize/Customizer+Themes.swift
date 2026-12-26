@@ -14,6 +14,13 @@ extension Customizer {
         themeMessage = "Saved “\(name)”. Right-click it to delete it."
     }
 
+    func pick(_ theme: Theme) {
+        change {
+            $0.theme = theme
+            if theme.isMadeToMove { $0.isAnimated = true }
+        }
+    }
+
     func deleteTheme(_ name: String) {
         savedThemes.removeAll { $0.name == name }
         themeMessage = nil
@@ -38,7 +45,7 @@ extension Customizer {
                 number += 1
             }
             keep(new)
-            change { $0.theme = new.theme }
+            pick(new.theme)
             themeMessage = "Imported “\(new.name)”."
         } catch {
             themeMessage = error.message

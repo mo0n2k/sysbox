@@ -8,6 +8,7 @@ struct PanelBackground: View {
     /// Only what can reach out of the panel, without its fill.
     var isHalo = false
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.motion) private var motion
 
     var body: some View {
         let shape = PanelShape(theme: theme)
@@ -27,11 +28,18 @@ struct PanelBackground: View {
             default:
                 shape.fill(theme.backgroundColor.color)
             }
+            if theme.backdrop == .aurora, theme.background != .none, !isHalo {
+                Aurora(theme: theme, shape: shape, isMoving: motion == .drift)
+            }
             if theme.showsGap {
                 GeometryReader { geometry in
                     let title = theme.showsTitle ? title : nil
                     let gap = theme.gap(for: title, width: geometry.size.width)
-                    border(OpenBorder(shape: shape, style: theme.borderStyle, gap: gap).fill(theme.borderColor))
+                    if motion == .gap {
+                        TravelingGap(theme: theme, shape: shape, title: title == nil ? nil : gap)
+                    } else {
+                        border(OpenBorder(shape: shape, style: theme.borderStyle, gap: gap).fill(theme.borderColor))
+                    }
                     if let title {
                         // Half of it is outside the background, so it always needs the outline.
                         Text(title)
@@ -43,13 +51,25 @@ struct PanelBackground: View {
                             .position(x: (gap.lowerBound + gap.upperBound) / 2, y: theme.borderWidth / 2)
                     }
                 }
+            } else if motion == .gap {
+                TravelingGap(theme: theme, shape: shape, title: nil)
             } else if theme.border > 0 {
                 border(shape.strokeBorder(theme.borderColor, style: theme.borderStyle))
             }
         }
     }
 
+    @ViewBuilder
     private func border(_ line: some View) -> some View {
+        if motion == .glow, !isHalo {
+            line.modifier(Glow(color: theme.borderColor, strength: theme.glow * Loop.faint))
+                .overlay { Breathing(content: line.modifier(Glow(color: theme.borderColor, strength: theme.glow))) }
+        } else {
+            still(line)
+        }
+    }
+
+    private func still(_ line: some View) -> some View {
         // A dark outline would hide the glow, and a glowing line stands out by itself.
         line.modifier(Glow(color: theme.borderColor, strength: theme.glow))
             .modifier(Outline(color: theme.needsOutline && theme.glow == 0 ? theme.outline : nil))

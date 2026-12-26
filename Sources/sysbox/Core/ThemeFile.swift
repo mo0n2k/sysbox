@@ -67,6 +67,12 @@ struct NamedTheme: Equatable, Identifiable {
             accentColor: ThemeColor(red: 1, green: 0.82, blue: 0.25), textColor: ThemeColor(red: 1, green: 0.95, blue: 0.91),
             bars: .blocks, barSize: 2.7, graph: .blocks, barColor: ThemeColor(red: 0.3, green: 0.88, blue: 0.62)
         )),
+        NamedTheme(name: "aurora", theme: Theme(
+            background: .solid, opacity: 1, backgroundColor: ThemeColor(red: 0.015, green: 0.035, blue: 0.085), cornerRadius: 16, border: 0.22,
+            outlineColor: ThemeColor(red: 0.6, green: 0.95, blue: 0.85), accentColor: ThemeColor(red: 0.3, green: 1, blue: 0.68),
+            textColor: ThemeColor(red: 0.95, green: 0.98, blue: 1), typeface: .rounded,
+            barColor: ThemeColor(red: 0.68, green: 0.46, blue: 1), backdrop: .aurora
+        )),
     ]
 }
 
@@ -82,6 +88,7 @@ extension Theme {
             "corners": corners.rawValue, "tornEdge": isTorn, "shadow": hasShadow, "glow": glow,
             "bars": bars.rawValue, "barSize": barSize, "redZone": hasRedZone, "graph": graph.rawValue,
             "leaders": hasLeaders, "separator": separator.rawValue,
+            "backdrop": backdrop.rawValue, "motion": motion.rawValue,
         ]
         values["borderColor"] = outlineColor?.hex
         values["barColor"] = barColor?.hex
@@ -129,6 +136,8 @@ extension Theme {
         set(\.barColor, text("barColor").flatMap(ThemeColor.init(hex:)))
         set(\.hasLeaders, dictionary["leaders"] as? Bool)
         set(\.separator, text("separator").flatMap(Separator.init))
+        set(\.backdrop, text("backdrop").flatMap(Backdrop.init))
+        set(\.motion, text("motion").flatMap(Motion.init))
     }
 }
 

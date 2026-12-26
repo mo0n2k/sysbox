@@ -55,18 +55,13 @@ struct Screenshots {
             Wallpaper()
             Grid(horizontalSpacing: 34, verticalSpacing: 34) {
                 ForEach([
-                    ["sysbox", "receipt", "gauge", "neon"], ["pixel", "outline", "blueprint", "paper"], ["terminal", "ember", "bare", "sharp"],
+                    ["sysbox", "receipt", "gauge", "neon"], ["pixel", "outline", "blueprint", "paper"], ["terminal", "ember", "bare", "aurora"],
                 ], id: \.self) { row in
                     GridRow {
                         ForEach(row, id: \.self) { name in
-                            panel(setup(["cpu", "ram"], theme: name == "sharp" ? "outline" : name) { setup in
+                            panel(setup(["cpu", "ram"], theme: name) { setup in
                                 setup.modules[0].shown = ["number", "bar", "graph", "cores", "load"]
                                 setup.modules[2].shown = ["number", "bar", "used", "total"]
-                                if name == "sharp" {
-                                    (setup.theme.background, setup.theme.opacity) = (.seeThrough, 0.7)
-                                    (setup.theme.cornerRadius, setup.theme.gapPlace, setup.theme.isDashed) = (0, .center, true)
-                                    setup.theme.accentColor = ThemeColor(red: 1, green: 0.72, blue: 0.82)
-                                }
                             })
                         }
                     }

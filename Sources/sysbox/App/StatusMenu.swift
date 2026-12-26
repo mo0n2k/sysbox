@@ -41,6 +41,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         add("lock in place", #selector(toggleLock), on: settings.isLocked, to: menu)
         add("snap to edges", #selector(toggleSnap), on: settings.snapsToEdges, to: menu)
         add("float on top", #selector(toggleFloat), on: settings.floatsOnTop, to: menu)
+        add("animate", #selector(toggleAnimation), on: settings.isAnimated, to: menu)
         let refresh = NSMenuItem(title: "refresh every", action: nil, keyEquivalent: "")
         let choices = NSMenu()
         for seconds in Settings.refreshChoices {
@@ -110,6 +111,8 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         settings.floatsOnTop.toggle()
         panel.update()
     }
+
+    @objc private func toggleAnimation() { customizer.change { $0.isAnimated.toggle() } }
 
     @objc private func setRefresh(_ sender: NSMenuItem) {
         customizer.change { $0.refreshSeconds = sender.tag }

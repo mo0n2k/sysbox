@@ -13,6 +13,16 @@ struct LookChoices: View {
     var choices: some View {
         VStack(alignment: .leading, spacing: 20) {
             ThemeList(customizer: customizer)
+            section("motion") {
+                Toggle("animate", isOn: Binding { customizer.setup.isAnimated } set: { new in customizer.change { $0.isAnimated = new } })
+                if customizer.setup.isAnimated {
+                    choice("what moves", value(\.motion), Theme.Motion.allCases.filter { theme.allows($0) || $0 == theme.motion }, isMenu: true, name: Self.name)
+                    Text(theme.activeMotion == .still
+                        ? "This look stays still. Pick what moves, or another theme."
+                        : "Uses some more power. It stops while covered, in Low Power Mode and with Reduce Motion.")
+                        .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                }
+            }
             section("background") {
                 Picker("background", selection: value(\.background)) {
                     ForEach(Theme.Background.allCases, id: \.self) { Text($0.rawValue) }
@@ -23,6 +33,10 @@ struct LookChoices: View {
                 slider("strength", \.opacity, Theme.Limits.opacity)
                     .disabled(theme.background == .solid || theme.background == .none)
                 color("color", \.backgroundColor).disabled(theme.background == .none)
+                Toggle("aurora", isOn: Binding { theme.backdrop == .aurora } set: { new in
+                    customizer.change { $0.theme.backdrop = new ? .aurora : .none }
+                })
+                .disabled(theme.background == .none)
             }
             section("outline") {
                 choice("corners", Binding { theme.cornerRadius == 0 ? "sharp" : theme.corners.rawValue } set: { new in
@@ -81,6 +95,18 @@ struct LookChoices: View {
         }
         .font(Theme.standard.font)
         .padding(16)
+    }
+
+    private static func name(_ motion: Theme.Motion) -> String {
+        switch motion {
+        case .automatic: "fits the look"
+        case .still: "nothing"
+        case .glow: "glow breathes"
+        case .gap: "gap travels"
+        case .cursor: "cursor blinks"
+        case .sweep: "bars sweep"
+        case .drift: "aurora drifts"
+        }
     }
 
     private func section<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
@@ -183,7 +209,7 @@ private struct ThemeList: View {
         let isCurrent = customizer.setup.theme == theme
         var small = theme
         small.cornerRadius = min(theme.cornerRadius, 14)
-        return Button { customizer.change { $0.theme = theme } } label: {
+        return Button { customizer.pick(theme) } label: {
             VStack(spacing: 5) {
                 Text(named.name)
                     .font(Font(FontCache.font(theme.typeface, size: 11)))

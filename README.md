@@ -24,8 +24,9 @@ It sits above the wallpaper and behind your windows, and looks the way you want 
 - **Eleven kinds of stats:** CPU, GPU, memory, temperature, battery, device batteries, network,
   storage, power, system and top processes, with small history graphs
 - **Build your own panel:** drag parts in, around and out, with undo
-- **Make it look like yours:** twelve themes, or your own colors, fonts, bars,
+- **Make it look like yours:** thirteen themes, or your own colors, fonts, bars,
   graphs, outline and background
+- **Moves if you want:** an animation switch, off by default, brings some themes to life
 - **One panel or many:** up to four columns, or a panel for each stat
 - **Stays out of the way:** no Dock icon, shows on all Spaces, can be locked so
   that clicks pass through, snaps to edges, or floats on top
@@ -34,12 +35,26 @@ It sits above the wallpaper and behind your windows, and looks the way you want 
 
 ### Themes
 
-sysbox, receipt, gauge, neon, pixel, outline, blueprint, paper, terminal, ember and bare, and
-one made with the outline settings. The twelfth, glass, blurs what is behind it. Everything
+sysbox, receipt, gauge, neon, pixel, outline, blueprint, paper, terminal, ember, bare and
+aurora. The thirteenth, glass, blurs what is behind it. Everything
 that makes a theme special, such as torn paper, block bars or glow, is a setting that you can
 mix with the rest. Save your own, or share them as small JSON files.
 
-![Twelve looks side by side](docs/themes.jpg)
+![Twelve themes side by side](docs/themes.jpg)
+
+### Animation
+
+Turn on "animate" in the menu or in "customize…":
+
+- **aurora:** northern lights drift behind your stats. Picking it turns animation on.
+- **neon:** the glow breathes
+- **outline:** the gap travels round the line
+- **gauge:** bars sweep to each new value. The numbers never show anything that wasn't measured.
+- **pixel** and **terminal:** a blinking cursor
+
+You can also pick what moves in any other look. Animation needs some more power, so it runs at
+a low frame rate and stops while the panel is covered, the display sleeps or the screen is locked, in Low Power
+Mode, and when Reduce Motion is on in the system settings.
 
 ### Layouts
 

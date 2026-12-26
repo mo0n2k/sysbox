@@ -48,6 +48,11 @@ final class DesktopPanel {
         }
     }
 
+    /// Only panels in `windows` may move.
+    func setMoving(_ windows: Set<NSWindow>) {
+        for panel in panels.values { panel.setMoving(windows.contains(panel.window)) }
+    }
+
     func setSnapping(_ on: Bool) {
         if window.isVisible { saveTopLeft(of: window.frame) }
         settings.snapsToEdges = on
@@ -74,7 +79,7 @@ final class DesktopPanel {
             combined.hide()
             return
         }
-        let size = combined.setContent(PanelView(columns: columns, display: setup.display, theme: setup.theme))
+        let size = combined.setContent(PanelView(columns: columns, display: setup.display, theme: setup.theme), isAnimated: setup.isAnimated)
         // The saved position is kept even when its screen is missing, so the panel
         // goes back there once the screen returns.
         var frame = CGRect(origin: .zero, size: size)
@@ -134,7 +139,7 @@ final class DesktopPanel {
             // Tests make the main window invisible, and this one must follow.
             panel.window.alphaValue = window.alphaValue
             separate[block.id] = panel
-            let size = panel.setContent(PanelView(columns: [[block]], display: setup.display, theme: setup.theme, isSeparate: true))
+            let size = panel.setContent(PanelView(columns: [[block]], display: setup.display, theme: setup.theme, isSeparate: true), isAnimated: setup.isAnimated)
             return PanelPlacement.Panel(id: block.id, size: size, savedTopLeft: settings.topLeft(of: block.id))
         }
         let start = settings.panelTopLeft ?? screens.first.map {

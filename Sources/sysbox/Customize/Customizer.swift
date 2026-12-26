@@ -33,6 +33,8 @@ final class Customizer {
     var section = Section.parts
     private(set) var drag: Drag?
     var isConfirmingReset = false
+    /// Of the preview.
+    @ObservationIgnored let motion = MotionState()
     var savedThemes: [NamedTheme] {
         didSet { settings.savedThemes = savedThemes }
     }
@@ -111,6 +113,7 @@ final class Customizer {
         settings.display = new.display
         if new.arrangement != old.arrangement { settings.arrangement = new.arrangement }
         if new.theme != old.theme { settings.theme = new.theme }
+        if new.isAnimated != old.isAnimated { settings.isAnimated = new.isAnimated }
         if new.refreshSeconds != old.refreshSeconds { monitor.setRefresh(seconds: new.refreshSeconds) }
         for module in monitor.modules where new[module.id]?.isOn != old[module.id]?.isOn {
             monitor.setEnabled(new[module.id]?.isOn == true, for: module)

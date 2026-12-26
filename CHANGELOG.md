@@ -1,5 +1,14 @@
 # Changes
 
+## 1.1.0
+
+- **Animated themes:** turn on "animate" in the menu or in "customize…". The glow of neon breathes, the gap
+  in outline travels round the line, gauge's bars sweep, and pixel and terminal get a blinking cursor.
+  It's off until you turn it on.
+- New theme, **aurora:** northern lights that drift behind your stats
+- Animation stops while the panel is covered, the display sleeps or the screen is locked, in Low Power Mode, and
+  with Reduce Motion.
+
 ## 1.0.4
 
 - **External drives** in "storage": the name, used and free space of each drive that is plugged in, with a bar.
