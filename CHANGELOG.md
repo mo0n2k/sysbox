@@ -1,5 +1,15 @@
 # Changes
 
+## 1.1.1
+
+- Fixed: separate panels could touch or overlap after switching to a theme with taller or wider panels. They now
+  always keep their gap, also with larger text, more rows or another screen. Going back to the old theme puts every panel
+  back where you had it.
+- If panels were touching after an earlier theme change, updating spaces them out again, as long as snapping is on.
+  With snapping off they stay as they are until a panel changes its size, because you may want them that way.
+- Picking a theme now also sets its animation: on for aurora, off for all others. You can still turn "animate" on for any
+  theme afterwards, and a look you save remembers it. Before, animation stayed on after leaving aurora.
+
 ## 1.1.0
 
 - **Animated themes:** turn on "animate" in the menu or in "customize…". The glow of neon breathes, the gap

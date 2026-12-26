@@ -137,8 +137,27 @@ final class Settings {
     /// Where a module's own panel is.
     func topLeft(of module: String) -> CGPoint? { point("module.\(module).topLeft") }
 
-    func setTopLeft(_ point: CGPoint, of module: String) {
-        store.set([Double(point.x), Double(point.y)], forKey: "module.\(module).topLeft")
+    /// How large the panel was when it was put there.
+    func placedSize(of module: String) -> CGSize? {
+        point("module.\(module).placedSize").flatMap { $0.x > 0 && $0.y > 0 ? CGSize(width: $0.x, height: $0.y) : nil }
+    }
+
+    /// Where the user put a separate panel.
+    func setPlace(_ frame: CGRect, of module: String) {
+        store.set([Double(frame.minX), Double(frame.maxY)], forKey: "module.\(module).topLeft")
+        store.set([Double(frame.width), Double(frame.height)], forKey: "module.\(module).placedSize")
+    }
+
+    /// Separate panels that the user put closer together than the usual gap. `nil` before 1.1.1.
+    var panelOverlaps: Set<PanelLayout.Pair>? {
+        get {
+            (store.object(forKey: "panel.overlaps") as? [[String]]).map { pairs in
+                Set(pairs.filter { $0.count == 2 }.map { PanelLayout.Pair($0[0], $0[1]) })
+            }
+        }
+        set {
+            store.set(newValue.map { $0.map { [$0.first, $0.second] }.sorted { $0.joined(separator: " ") < $1.joined(separator: " ") } }, forKey: "panel.overlaps")
+        }
     }
 
     /// As with the layout, the names carry the format's version.
@@ -152,11 +171,11 @@ final class Settings {
             (store.object(forKey: "themes.saved.v1") as? [Any] ?? []).compactMap { value in
                 guard let values = value as? [String: Any],
                       let name = (values["name"] as? String).flatMap(NamedTheme.cleanName) else { return nil }
-                return NamedTheme(name: name, theme: Theme(dictionary: values))
+                return NamedTheme(name: name, theme: Theme(dictionary: values), animation: values["animate"] as? Bool)
             }
         }
         set {
-            store.set(newValue.map { $0.theme.dictionary.merging(["name": $0.name]) { $1 } }, forKey: "themes.saved.v1")
+            store.set(newValue.map { $0.dictionary }, forKey: "themes.saved.v1")
         }
     }
 

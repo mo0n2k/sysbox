@@ -4,8 +4,21 @@ import Foundation
 struct NamedTheme: Equatable, Identifiable {
     var name: String
     var theme: Theme
+    /// Whether animation was on when the user saved this look. Built-in themes leave it out.
+    var animation: Bool?
 
     var id: String { name }
+
+    /// Whether picking it turns animation on or off.
+    var isAnimated: Bool { animation ?? theme.isMadeToMove }
+
+    /// As in a file, and in the settings.
+    var dictionary: [String: Any] {
+        var values = theme.dictionary
+        values["name"] = name
+        values["animate"] = animation
+        return values
+    }
 
     /// Trims, drops control characters, and limits the length. `nil` if nothing is left.
     static func cleanName(_ name: String) -> String? {
@@ -158,9 +171,8 @@ enum ThemeFile {
     private static let version = 1
 
     static func data(for theme: NamedTheme) throws -> Data {
-        var values = theme.theme.dictionary
+        var values = theme.dictionary
         values["sysboxTheme"] = version
-        values["name"] = theme.name
         return try JSONSerialization.data(withJSONObject: values, options: [.prettyPrinted, .sortedKeys])
     }
 
@@ -171,7 +183,7 @@ enum ThemeFile {
               let fileVersion = values["sysboxTheme"] as? Int, fileVersion >= 1 else { throw .notATheme }
         guard fileVersion <= version else { throw .tooNew }
         let name = (values["name"] as? String).flatMap(NamedTheme.cleanName) ?? "imported"
-        return NamedTheme(name: name, theme: Theme(dictionary: values))
+        return NamedTheme(name: name, theme: Theme(dictionary: values), animation: values["animate"] as? Bool)
     }
 
     /// Reads no more than allowed, however large the file is.

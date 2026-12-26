@@ -209,7 +209,7 @@ private struct ThemeList: View {
         let isCurrent = customizer.setup.theme == theme
         var small = theme
         small.cornerRadius = min(theme.cornerRadius, 14)
-        return Button { customizer.pick(theme) } label: {
+        return Button { customizer.pick(named) } label: {
             VStack(spacing: 5) {
                 Text(named.name)
                     .font(Font(FontCache.font(theme.typeface, size: 11)))

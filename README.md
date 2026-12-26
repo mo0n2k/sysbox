@@ -46,7 +46,7 @@ mix with the rest. Save your own, or share them as small JSON files.
 
 Turn on "animate" in the menu or in "customize…":
 
-- **aurora:** northern lights drift behind your stats. Picking it turns animation on.
+- **aurora:** northern lights drift behind your stats. Picking it turns animation on, and picking another theme turns it off.
 - **neon:** the glow breathes
 - **outline:** the gap travels round the line
 - **gauge:** bars sweep to each new value. The numbers never show anything that wasn't measured.
@@ -60,6 +60,11 @@ Mode, and when Reduce Motion is on in the system settings.
 matters more to you, leave it off.
 
 ### Layouts
+
+Separate panels always keep a gap, also when a theme, larger text or more rows change their size. Your own places
+are kept, so going back to the old look puts every panel back. If there is really no room left on the screen,
+some panels overlap, but none leaves the screen. With snapping off you can also overlap them on purpose, which stays
+until one of them changes its size.
 
 ![A wide bar, a separate panel for each stat, and a compact panel](docs/layouts.jpg)
 

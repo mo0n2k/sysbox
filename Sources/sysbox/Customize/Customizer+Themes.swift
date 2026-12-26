@@ -9,15 +9,16 @@ extension Customizer {
             themeMessage = "“\(name)” is built in. Please pick another name."
             return
         }
-        keep(NamedTheme(name: name, theme: setup.theme))
+        keep(NamedTheme(name: name, theme: setup.theme, animation: setup.isAnimated))
         themeName = ""
         themeMessage = "Saved “\(name)”. Right-click it to delete it."
     }
 
-    func pick(_ theme: Theme) {
+    /// Animation goes with the theme, and can be switched on or off afterwards.
+    func pick(_ named: NamedTheme) {
         change {
-            $0.theme = theme
-            if theme.isMadeToMove { $0.isAnimated = true }
+            $0.theme = named.theme
+            $0.isAnimated = named.isAnimated
         }
     }
 
@@ -45,7 +46,7 @@ extension Customizer {
                 number += 1
             }
             keep(new)
-            pick(new.theme)
+            pick(new)
             themeMessage = "Imported “\(new.name)”."
         } catch {
             themeMessage = error.message
@@ -54,7 +55,7 @@ extension Customizer {
 
     func exportTheme() {
         let named = (NamedTheme.builtIn + savedThemes).first { $0.theme == setup.theme }
-        let theme = NamedTheme(name: named?.name ?? NamedTheme.cleanName(themeName) ?? "my theme", theme: setup.theme)
+        let theme = NamedTheme(name: named?.name ?? NamedTheme.cleanName(themeName) ?? "my theme", theme: setup.theme, animation: setup.isAnimated)
         let panel = NSSavePanel()
         panel.allowedContentTypes = [.json]
         panel.nameFieldStringValue = theme.name.replacing("/", with: "-") + ".json"

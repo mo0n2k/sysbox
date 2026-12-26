@@ -44,41 +44,13 @@ enum PanelPlacement {
 
     // MARK: Separate panels
 
-    struct Panel {
-        var id: String
-        var size: CGSize
-        var savedTopLeft: CGPoint?
-    }
-
+    /// Between separate panels.
     static let gap: CGFloat = 12
 
-    /// Panels with a saved place go there, and new ones into free space next to `start`,
-    /// from top to bottom. With `avoidsOverlap`, a panel that has grown over another
-    /// one, or has lost its place, makes room.
-    static func arrange(_ panels: [Panel], start: CGPoint, screens: [CGRect], avoidsOverlap: Bool) -> [String: CGRect] {
-        var frames: [String: CGRect] = [:]
-        func top(_ panel: Panel) -> CGFloat { panel.savedTopLeft?.y ?? 0 }
-        let saved = panels.filter { $0.savedTopLeft != nil }.sorted { (top($1), $0.id) < (top($0), $1.id) }
-        for panel in saved {
-            var frame = CGRect(origin: .zero, size: panel.size)
-            frame.origin = origin(savedTopLeft: panel.savedTopLeft, size: panel.size, screens: screens)
-            if avoidsOverlap, overlaps(frame, frames.values), let screen = screen(for: frame, screens: screens) {
-                frame = snapped(frame, others: Array(frames.values), screen: screen)
-            }
-            frames[panel.id] = frame
-        }
-        for panel in panels where panel.savedTopLeft == nil {
-            var frame = CGRect(origin: .zero, size: panel.size)
-            frame.origin = origin(savedTopLeft: start, size: panel.size, screens: screens)
-            if let screen = screen(for: frame, screens: screens) {
-                frame = free(frame, others: Array(frames.values), screen: screen)
-            }
-            frames[panel.id] = frame
-        }
-        return frames
-    }
+    /// Closer than the gap, or overlapping. Glow and shadow don't count.
+    static func isTooClose(_ a: CGRect, _ b: CGRect) -> Bool { a.insetBy(dx: 1 - gap, dy: 1 - gap).intersects(b) }
 
-    /// The nearest place at the screen's edges or next to another panel, without overlap.
+    /// The nearest place at the screen's edges or next to another panel, never too close to one.
     static func snapped(_ frame: CGRect, others: [CGRect], screen: CGRect) -> CGRect {
         let area = screen.insetBy(dx: margin, dy: margin)
         let size = frame.size
@@ -91,21 +63,33 @@ enum PanelPlacement {
         return places.min { distance($0) < distance($1) } ?? CGRect(origin: keepInside(frame, screen: screen), size: size)
     }
 
-    /// Below the other panels, or in the next column when there is no room.
-    private static func free(_ frame: CGRect, others: [CGRect], screen: CGRect) -> CGRect {
+    /// The free place that is the least distance away.
+    static func nearest(to frame: CGRect, others: [CGRect], screen: CGRect) -> CGRect? {
+        let size = frame.size
+        for area in [screen.insetBy(dx: margin, dy: margin), screen] {
+            let xs = [frame.minX, area.minX, area.maxX - size.width]
+                + others.flatMap { [$0.minX, $0.maxX - size.width, $0.maxX + gap, $0.minX - gap - size.width] }
+            let ys = [frame.minY, area.minY, area.maxY - size.height]
+                + others.flatMap { [$0.minY, $0.maxY - size.height, $0.maxY + gap, $0.minY - gap - size.height] }
+            func order(_ place: CGRect) -> (CGFloat, CGFloat, CGFloat) {
+                (hypot(place.minX - frame.minX, place.minY - frame.minY), place.minY, place.minX)
+            }
+            if let place = places(xs: xs, ys: ys, size: size, others: others, area: area).min(by: { order($0) < order($1) }) { return place }
+        }
+        return nil
+    }
+
+    /// For a new panel: below the other panels, or in the next column when there is no room.
+    static func free(_ frame: CGRect, others: [CGRect], screen: CGRect) -> CGRect {
         let size = frame.size
         let xs = [frame.minX] + others.flatMap { [$0.minX, $0.maxX + gap, $0.minX - gap - size.width] }
         let ys = [frame.minY] + others.flatMap { [$0.minY - gap - size.height, $0.maxY - size.height] }
         let places = places(xs: xs, ys: ys, size: size, others: others, area: screen)
-        return places.min { (abs($0.minX - frame.minX), -$0.maxY) < (abs($1.minX - frame.minX), -$1.maxY) } ?? frame
+        return places.min { (abs($0.minX - frame.minX), -$0.maxY, $0.minX) < (abs($1.minX - frame.minX), -$1.maxY, $1.minX) } ?? frame
     }
 
     private static func places(xs: [CGFloat], ys: [CGFloat], size: CGSize, others: [CGRect], area: CGRect) -> [CGRect] {
         Set(xs).flatMap { x in Set(ys).map { y in CGRect(origin: CGPoint(x: x, y: y), size: size) } }
-            .filter { area.insetBy(dx: -1, dy: -1).contains($0) && !overlaps($0, others) }
-    }
-
-    private static func overlaps(_ frame: CGRect, _ others: some Sequence<CGRect>) -> Bool {
-        others.contains { $0.insetBy(dx: 1, dy: 1).intersects(frame) }
+            .filter { place in area.insetBy(dx: -1, dy: -1).contains(place) && !others.contains { isTooClose($0, place) } }
     }
 }

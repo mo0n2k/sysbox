@@ -33,34 +33,6 @@ import Testing
     let screen = CGRect(x: 0, y: 0, width: 1440, height: 900)
     let size = CGSize(width: 250, height: 200)
 
-    private func panels(_ places: [CGPoint?]) -> [PanelPlacement.Panel] {
-        places.enumerated().map { PanelPlacement.Panel(id: "\($0)", size: size, savedTopLeft: $1) }
-    }
-
-    @Test func newPanelsFillColumnsWithoutOverlap() {
-        let frames = PanelPlacement.arrange(
-            panels(Array(repeating: nil, count: 10)), start: CGPoint(x: 1166, y: 876), screens: [screen], avoidsOverlap: false
-        )
-        #expect(frames["0"] == CGRect(x: 1166, y: 676, width: 250, height: 200))
-        #expect(frames["1"]?.minX == 1166)
-        #expect(frames["1"]?.maxY == 664)
-        let all = Array(frames.values)
-        for a in all.indices {
-            #expect(screen.contains(all[a]))
-            for b in all.indices where b > a { #expect(!all[a].intersects(all[b])) }
-        }
-    }
-
-    @Test func savedPlacesStay() {
-        let places = [CGPoint(x: 100, y: 800), CGPoint(x: 120, y: 790)]
-        let free = PanelPlacement.arrange(panels(places), start: .zero, screens: [screen], avoidsOverlap: false)
-        #expect(free["0"]?.origin == CGPoint(x: 100, y: 600))
-        #expect(free["1"]?.origin == CGPoint(x: 120, y: 590))
-        let snapped = PanelPlacement.arrange(panels(places), start: .zero, screens: [screen], avoidsOverlap: true)
-        #expect(snapped["0"]?.origin == CGPoint(x: 100, y: 600))
-        #expect(snapped["1"].map { !$0.intersects(snapped["0"]!) } == true)
-    }
-
     @Test func snapsToEdgesAndToOtherPanels() {
         let other = CGRect(x: 1166, y: 676, width: 250, height: 200)
         func snap(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
@@ -70,15 +42,6 @@ import Testing
         #expect(snap(1150, 450) == CGPoint(x: 1166, y: 464))
         #expect(snap(900, 670) == CGPoint(x: 904, y: 676))
         #expect(!CGRect(origin: snap(1166, 676), size: size).intersects(other))
-    }
-
-    /// Far too many panels still get a place on the screen.
-    @Test func aFullScreenDoesNotLosePanels() {
-        let frames = PanelPlacement.arrange(
-            panels(Array(repeating: nil, count: 40)), start: CGPoint(x: 24, y: 876), screens: [screen], avoidsOverlap: true
-        )
-        #expect(frames.count == 40)
-        #expect(frames.values.allSatisfy(screen.contains))
     }
 }
 

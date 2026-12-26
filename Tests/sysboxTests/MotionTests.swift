@@ -118,6 +118,9 @@ import Testing
             settings.isAnimated = false
             panel.update()
             try await setMoving(true)
+            // Another theme may move the panels first.
+            for _ in 0..<100 where CGDisplayIsAsleep(CGMainDisplayID()) == 0 && isSeparate
+                && panel.panels.contains(where: { $0.value.window.frame != panel.placed[$0.key ?? ""] }) { try await Task.sleep(for: .milliseconds(20)) }
             let frames = panel.panels.mapValues(\.window.frame)
             #expect(loops() == 0, "\(named.name) is off")
 
@@ -138,13 +141,56 @@ import Testing
         defer { hide() }
         #expect(!settings.isAnimated)
         let customizer = Customizer(monitor: monitor, settings: settings, panel: panel)
-        customizer.pick(NamedTheme.builtIn.first { $0.name == "neon" }!.theme)
+        customizer.pick(NamedTheme.builtIn.first { $0.name == "neon" }!)
         #expect(!settings.isAnimated)
-        customizer.pick(NamedTheme.builtIn.first { $0.name == "aurora" }!.theme)
+        customizer.pick(NamedTheme.builtIn.first { $0.name == "aurora" }!)
         #expect(settings.isAnimated)
         #expect(settings.setup(for: monitor.modules) == customizer.setup)
         customizer.undo()
         #expect(!settings.isAnimated)
         #expect(settings.theme.activeMotion == .glow)
+    }
+
+    @Test func pickingAThemeSetsItsOwnAnimation() throws {
+        defer { hide() }
+        let customizer = Customizer(monitor: monitor, settings: settings, panel: panel)
+        let aurora = try #require(NamedTheme.builtIn.first { $0.name == "aurora" })
+        for theme in NamedTheme.builtIn where theme != aurora {
+            customizer.pick(aurora)
+            #expect(settings.isAnimated)
+            customizer.pick(theme)
+            #expect(!settings.isAnimated, "\(theme.name)")
+            // It stays optional.
+            customizer.change { $0.isAnimated = true }
+            #expect(settings.isAnimated && settings.theme == theme.theme)
+        }
+    }
+
+    @Test func aSavedLookKeepsItsAnimation() throws {
+        defer { hide() }
+        let customizer = Customizer(monitor: monitor, settings: settings, panel: panel)
+        let outline = try #require(NamedTheme.builtIn.first { $0.name == "outline" })
+        customizer.pick(outline)
+        customizer.themeName = "still"
+        customizer.saveTheme()
+        customizer.change { $0.isAnimated = true }
+        customizer.themeName = "moving"
+        customizer.saveTheme()
+        #expect(settings.savedThemes.map(\.isAnimated) == [false, true])
+        customizer.pick(settings.savedThemes[0])
+        #expect(!settings.isAnimated)
+        customizer.pick(settings.savedThemes[1])
+        #expect(settings.isAnimated)
+        #expect(try ThemeFile.read(ThemeFile.data(for: settings.savedThemes[1])) == settings.savedThemes[1])
+        // Saved by an older version.
+        #expect(!NamedTheme(name: "old", theme: outline.theme).isAnimated)
+    }
+
+    /// An update changes nothing until a theme is picked.
+    @Test func theSwitchFromAnOlderVersionStays() {
+        defer { hide() }
+        let old = sysbox.Settings(store: MemoryStore(["theme.animated": true, "theme.v1": NamedTheme.builtIn[6].theme.dictionary]))
+        _ = Customizer(monitor: monitor, settings: old, panel: panel)
+        #expect(old.isAnimated)
     }
 }

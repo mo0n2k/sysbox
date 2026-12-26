@@ -7,6 +7,8 @@ final class DesktopPanel {
     private let monitor: Monitor
     private lazy var combined = PanelWindow { [weak self] in self?.combinedDragEnded() }
     private var separate: [String: PanelWindow] = [:]
+    /// Where the separate panels are, or are gliding to.
+    private(set) var placed: [String: CGRect] = [:]
     /// The modules as columns, in order. Empty while every module is off.
     private(set) var columns: [[PanelBlock]] = []
     var onUpdate: (() -> Void)?
@@ -44,6 +46,7 @@ final class DesktopPanel {
         } else {
             separate.values.forEach { $0.hide() }
             separate = [:]
+            placed = [:]
             updateCombined(setup)
         }
     }
@@ -134,48 +137,87 @@ final class DesktopPanel {
         for id in separate.keys where !blocks.contains(where: { $0.id == id }) {
             separate.removeValue(forKey: id)?.hide()
         }
-        let panels = blocks.map { block in
+        var sizes: [String: CGSize] = [:]
+        for block in blocks {
             let panel = separate[block.id] ?? PanelWindow { [weak self] in self?.dragEnded(block.id) }
             // Tests make the main window invisible, and this one must follow.
             panel.window.alphaValue = window.alphaValue
             separate[block.id] = panel
-            let size = panel.setContent(PanelView(columns: [[block]], display: setup.display, theme: setup.theme, isSeparate: true), isAnimated: setup.isAnimated)
-            return PanelPlacement.Panel(id: block.id, size: size, savedTopLeft: settings.topLeft(of: block.id))
+            sizes[block.id] = panel.setContent(
+                PanelView(columns: [[block]], display: setup.display, theme: setup.theme, isSeparate: true), isAnimated: setup.isAnimated
+            )
         }
-        let start = settings.panelTopLeft ?? screens.first.map {
-            CGPoint(x: $0.maxX - PanelPlacement.margin - (panels.first?.size.width ?? 0), y: $0.maxY - PanelPlacement.margin)
+        let places = places(of: blocks.map(\.id), sizes: sizes)
+        placed = PanelLayout.arrange(sizes, places: places, overlaps: settings.panelOverlaps ?? [], screens: screens)
+        for (id, frame) in placed { separate[id].map { show($0, at: frame) } }
+    }
+
+    /// The user's own layout. New panels get a place in it here.
+    private func places(of ids: [String], sizes: [String: CGSize]) -> [String: CGRect] {
+        var places: [String: CGRect] = [:]
+        // Up to 1.1.0, the sizes weren't saved.
+        var old: Set<String> = []
+        for id in ids {
+            guard let corner = settings.topLeft(of: id), let now = sizes[id] else { continue }
+            let size = settings.placedSize(of: id)
+            if size == nil { old.insert(id) }
+            places[id] = CGRect(x: corner.x, y: corner.y - (size ?? now).height, width: (size ?? now).width, height: (size ?? now).height)
         }
-        let frames = PanelPlacement.arrange(
-            panels, start: start ?? .zero, screens: screens, avoidsOverlap: settings.snapsToEdges && !settings.isLocked
-        )
-        for panel in panels {
-            guard let window = separate[panel.id], let frame = frames[panel.id] else { continue }
-            // New panels keep the place they get now.
-            if panel.savedTopLeft == nil { settings.setTopLeft(CGPoint(x: frame.minX, y: frame.maxY), of: panel.id) }
-            show(window, at: frame)
+        if !old.isEmpty {
+            // Without snapping, whatever is too close may be meant that way.
+            if settings.panelOverlaps == nil, !settings.snapsToEdges { settings.panelOverlaps = PanelLayout.closePairs(places) }
+            let fixed = PanelLayout.arrange(sizes, places: places, overlaps: settings.panelOverlaps ?? [], screens: screens)
+            for id in old {
+                // A panel whose screen is missing goes back there later.
+                if let place = places[id], let frame = fixed[id], screens.contains(where: { $0.intersects(place) }) { places[id] = frame }
+                places[id].map { settings.setPlace($0, of: id) }
+            }
         }
+        if settings.panelOverlaps == nil { settings.panelOverlaps = [] }
+        for id in ids where places[id] == nil {
+            guard let size = sizes[id], let main = screens.first else { continue }
+            let start = settings.panelTopLeft ?? CGPoint(x: main.maxX - PanelPlacement.margin - size.width, y: main.maxY - PanelPlacement.margin)
+            var frame = CGRect(origin: PanelPlacement.origin(savedTopLeft: start, size: size, screens: screens), size: size)
+            if let screen = PanelPlacement.screen(for: frame, screens: screens) {
+                frame = PanelPlacement.free(frame, others: Array(places.values), screen: screen)
+            }
+            places[id] = frame
+            settings.setPlace(frame, of: id)
+        }
+        return places
     }
 
     private func dragEnded(_ id: String) {
         guard let moved = separate[id]?.window.frame else { return }
-        snap(id, moved, others: separate.filter { $0.key != id }.map(\.value.window.frame))
+        placed[id] = snap(moved, others: placed.filter { $0.key != id }.map(\.value))
+        savePlaces(moved: id)
         update()
     }
 
     private func snapSeparate() {
-        var placed: [CGRect] = []
-        for (id, panel) in separate.sorted(by: { ($1.value.window.frame.maxY, $0.key) < ($0.value.window.frame.maxY, $1.key) }) {
-            placed.append(snap(id, panel.window.frame, others: placed))
+        var snapped: [String: CGRect] = [:]
+        for (id, frame) in placed.sorted(by: { ($1.value.maxY, $0.key) < ($0.value.maxY, $1.key) }) {
+            snapped[id] = snap(frame, others: Array(snapped.values))
         }
+        placed = snapped
+        savePlaces()
     }
 
-    @discardableResult
-    private func snap(_ id: String, _ frame: CGRect, others: [CGRect]) -> CGRect {
-        var frame = frame
-        if settings.snapsToEdges, let screen = PanelPlacement.screen(for: frame, screens: screens) {
-            frame = PanelPlacement.snapped(frame, others: others, screen: screen)
+    /// What the user sees when dropping a panel is their layout from now on.
+    private func savePlaces(moved: String? = nil) {
+        for (id, frame) in placed {
+            // A panel whose screen is missing goes back there later, unless it was just moved.
+            if id != moved, let corner = settings.topLeft(of: id), let size = settings.placedSize(of: id),
+               !screens.contains(where: { $0.intersects(CGRect(x: corner.x, y: corner.y - size.height, width: size.width, height: size.height)) }) { continue }
+            settings.setPlace(frame, of: id)
         }
-        settings.setTopLeft(CGPoint(x: frame.minX, y: frame.maxY), of: id)
-        return frame
+        settings.panelOverlaps = PanelLayout.closePairs(placed)
+    }
+
+    private func snap(_ frame: CGRect, others: [CGRect]) -> CGRect {
+        guard let screen = PanelPlacement.screen(for: frame, screens: screens) else { return frame }
+        return settings.snapsToEdges
+            ? PanelPlacement.snapped(frame, others: others, screen: screen)
+            : CGRect(origin: PanelPlacement.keepInside(frame, screen: screen), size: frame.size)
     }
 }

@@ -106,6 +106,11 @@ copy or commit the private key.
 - A panel's window is exactly as large as its visible box, so placement, snapping and `CoverCheck`
   need no corrections. What glow and shadow draw outside it goes in `PanelHalo`, a child window
   behind the panel that ignores the mouse. Never add room for an effect to the panel itself.
+- Separate panels: `module.<id>.topLeft` and `.placedSize` are the user's own layout and change only when the user drags a panel,
+  turns snapping on, or a new panel gets its first place. What is on the desktop is worked out from it by `PanelLayout.arrange`
+  on every update and is never saved, so going back to an old look restores the old places. Anything that changes sizes must go
+  through `DesktopPanel.update()`. `PanelLayoutTests` checks every pair of themes.
+- Picking a theme sets `isAnimated` to `NamedTheme.isAnimated`: on only for looks made for motion, or as the user saved it.
 - `DesktopPanel` shows one `PanelWindow`, or one per module. `CoverCheck` looks at each,
   and `Monitor.show` reads only the modules whose panel can be seen.
 - Theme files are untrusted: `Theme(dictionary:)` ignores bad values and limits the rest.

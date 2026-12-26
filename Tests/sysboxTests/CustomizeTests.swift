@@ -489,7 +489,7 @@ import Testing
         customizer.themeName = " mine "
         customizer.saveTheme()
         let settings = Settings(store: store)
-        #expect(settings.savedThemes == [NamedTheme(name: "mine", theme: NamedTheme.builtIn[1].theme)])
+        #expect(settings.savedThemes == [NamedTheme(name: "mine", theme: NamedTheme.builtIn[1].theme, animation: false)])
         #expect(settings.setup(for: monitor.modules) == customizer.setup)
 
         let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
