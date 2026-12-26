@@ -1,5 +1,12 @@
 # Changes
 
+## 1.1.2
+
+- **Much lighter animations** in outline and neon. macOS had to blur every shadow and glow again for each frame, in
+  outline 65 of them. They are now kept as a picture while something moves, so each frame takes about as little work as in aurora.
+- Outline and other looks without a background also take less work to draw when nothing moves.
+- They look the same as before.
+
 ## 1.1.1
 
 - Fixed: separate panels could touch or overlap after switching to a theme with taller or wider panels. They now

@@ -102,8 +102,11 @@ copy or commit the private key.
   animation, and start only when `motion` in the environment says so. `MotionPermit` and `CoverCheck` stop them.
   Every frame makes WindowServer draw the panel again, so measure WindowServer and the GPU too, on a visible panel.
   Measured on an M4 with 1.1.1 (GPU use and whole-Mac power, animated against still): outline +33 points and +1.8 W, outline with
-  glow +38 and +2.2 W, neon +13 and +0.3 W, the others within the noise. Probably every frame draws the soft shadows of
-  text and lines again (`Outline`, `Glow`), so new motion must not make those redraw.
+  glow +38 and +2.2 W, neon +13 and +0.3 W, the others within the noise. The cause was soft shadows (`Outline`, `Glow`),
+  which every frame blurred again: 65 layers in outline, because SwiftUI gives each text in a view its own shadow. Since 1.1.2
+  `compositingGroup()` makes that one shadow, and `kept` holds it as a picture (`shouldRasterize`) while something moves
+  constantly. GPU time to draw a panel of 250 x 830 once, off screen: outline 11.7 ms before, 2.3 ms still and 0.6 ms while
+  animated since; neon 2.9 and 0.9 ms; a theme without shadows 0.7 ms. `ShadowTests` checks that nothing goes round this.
   Motion never changes sizes, never shows a number that wasn't measured, and never flashes.
 - Glow and shadows go only on things that don't change, such as headings and the outline.
 - A panel's window is exactly as large as its visible box, so placement, snapping and `CoverCheck`

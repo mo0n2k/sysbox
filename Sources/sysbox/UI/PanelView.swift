@@ -72,7 +72,7 @@ struct PanelView: View {
                     ForEach(columns[index]) { block in
                         let view = view(of: block).environment(\.hasCursor, first == block.id)
                         if isSeparate {
-                            view.modifier(Framed(theme: theme, title: block.title))
+                            view.modifier(Framed(theme: theme, title: block.title, isEditable: customizer != nil))
                         } else if theme.separator != .none, block.id != columns[index].first?.id {
                             view.overlay(alignment: .top) {
                                 SeparatorLine(theme: theme).offset(y: -metrics.blockSpacing / 2)
@@ -90,7 +90,7 @@ struct PanelView: View {
         .environment(\.display, display)
         .environment(\.theme, theme)
         .environment(\.hidesNames, isSeparate && theme.showsTitle)
-        .modifier(Framed(theme: isSeparate ? nil : theme, title: Self.name))
+        .modifier(Framed(theme: isSeparate ? nil : theme, title: Self.name, isEditable: customizer != nil))
         .environment(\.motion, motion)
         .fixedSize()
     }
@@ -108,11 +108,15 @@ struct PanelView: View {
 private struct Framed: ViewModifier {
     let theme: Theme?
     let title: String
+    /// Its parts can be dragged, so they have to stay in the same view.
+    var isEditable = false
+    @Environment(\.motion) private var motion
 
     func body(content: Content) -> some View {
         if let theme {
             content
                 .modifier(Outline(color: theme.needsOutline ? theme.outline : nil))
+                .kept(motion.isConstant && theme.hasSoftShadows && !isEditable, fits: true)
                 .padding(.horizontal, theme.padding)
                 .padding(.bottom, theme.bottomPadding)
                 .padding(.top, theme.topPadding)

@@ -111,31 +111,62 @@ struct BlinkingCursor: NSViewRepresentable {
     }
 }
 
-/// Something that fades in and out. It is drawn once and kept as a picture.
-struct Breathing<Content: View>: NSViewRepresentable {
+/// Something with soft shadows, kept as a picture until it changes. Without this, macOS
+/// blurs every shadow again for each frame of anything that moves in the same panel.
+struct Kept<Content: View>: NSViewRepresentable {
     let content: Content
+    /// As high as its content, instead of filling the space it gets.
+    var fits = false
+    /// Fades in and out.
+    var breathes = false
 
-    func makeNSView(context: Context) -> BreathingView { BreathingView(NSHostingView(rootView: content)) }
+    func makeNSView(context: Context) -> KeptView { KeptView(NSHostingView(rootView: inside(context)), breathes: breathes) }
 
-    func updateNSView(_ view: BreathingView, context: Context) {
-        (view.content as? NSHostingView<Content>)?.rootView = content
+    func updateNSView(_ view: KeptView, context: Context) {
+        (view.content as? NSHostingView<Inside>)?.rootView = inside(context)
     }
 
-    final class BreathingView: LoopView {
-        let content: NSView
+    func sizeThatFits(_ proposal: ProposedViewSize, nsView: KeptView, context: Context) -> CGSize? {
+        guard fits else { return nil }
+        let size = nsView.content.fittingSize
+        return CGSize(width: proposal.width ?? size.width, height: size.height)
+    }
 
-        init(_ content: NSView) {
-            self.content = content
-            super.init()
-            addSubview(content)
-        }
+    private func inside(_ context: Context) -> Inside { Inside(content: content, environment: context.environment) }
 
-        override func restart() {
-            content.frame = bounds
-            layer?.shouldRasterize = true
-            layer?.rasterizationScale = scale
-            layer?.add(Loop.animation("opacity", [0, 0.75, 0], seconds: Loop.breath), forKey: "loop")
-        }
+    private struct Inside: View {
+        let content: Content
+        let environment: EnvironmentValues
+        /// The one from outside can be from before the panel was on a screen.
+        @Environment(\.displayScale) private var scale
+
+        var body: some View { content.environment(\.displayScale, scale).environment(\.self, environment) }
+    }
+}
+
+final class KeptView: LoopView {
+    let content: NSView
+    private let breathes: Bool
+
+    init(_ content: NSView, breathes: Bool) {
+        self.content = content
+        self.breathes = breathes
+        super.init()
+        addSubview(content)
+    }
+
+    override func restart() {
+        content.frame = bounds
+        layer?.shouldRasterize = true
+        layer?.rasterizationScale = scale
+        if breathes { layer?.add(Loop.animation("opacity", [0, 0.75, 0], seconds: Loop.breath), forKey: "loop") }
+    }
+}
+
+extension View {
+    @ViewBuilder
+    func kept(_ isKept: Bool, fits: Bool = false) -> some View {
+        if isKept { Kept(content: self, fits: fits) } else { self }
     }
 }
 

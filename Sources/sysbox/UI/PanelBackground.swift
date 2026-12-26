@@ -48,6 +48,7 @@ struct PanelBackground: View {
                             .fixedSize()
                             .modifier(Glow(color: theme.accent, strength: theme.glow))
                             .modifier(Outline(color: theme.outline))
+                            .kept(motion.isConstant, fits: true)
                             .position(x: (gap.lowerBound + gap.upperBound) / 2, y: theme.borderWidth / 2)
                     }
                 }
@@ -62,8 +63,8 @@ struct PanelBackground: View {
     @ViewBuilder
     private func border(_ line: some View) -> some View {
         if motion == .glow, !isHalo {
-            line.modifier(Glow(color: theme.borderColor, strength: theme.glow * Loop.faint))
-                .overlay { Breathing(content: line.modifier(Glow(color: theme.borderColor, strength: theme.glow))) }
+            Kept(content: line.modifier(Glow(color: theme.borderColor, strength: theme.glow * Loop.faint)))
+                .overlay { Kept(content: line.modifier(Glow(color: theme.borderColor, strength: theme.glow)), breathes: true) }
         } else {
             still(line)
         }
@@ -73,6 +74,7 @@ struct PanelBackground: View {
         // A dark outline would hide the glow, and a glowing line stands out by itself.
         line.modifier(Glow(color: theme.borderColor, strength: theme.glow))
             .modifier(Outline(color: theme.needsOutline && theme.glow == 0 ? theme.outline : nil))
+            .kept(motion.isConstant && theme.hasSoftShadows && !isHalo)
     }
 }
 
@@ -242,7 +244,10 @@ struct Outline: ViewModifier {
 
     func body(content: Content) -> some View {
         if let color {
+            // One shadow for everything. Otherwise SwiftUI gives each text its own, which made
+            // the outline theme fifteen times as much work to draw as the others.
             content
+                .compositingGroup()
                 .shadow(color: color, radius: 0.6)
                 .shadow(color: color.opacity(0.9), radius: 1.5)
                 .shadow(color: color.opacity(0.6), radius: 5)

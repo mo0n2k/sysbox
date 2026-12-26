@@ -41,6 +41,9 @@ struct Theme: Equatable {
         /// Whatever goes with the rest of the look.
         case automatic
         case still, glow, gap, cursor, sweep, drift
+
+        /// Draws the panel again many times a second, instead of now and then.
+        var isConstant: Bool { self == .glow || self == .gap || self == .drift }
     }
 
     /// Allowed values, for the sliders and for files from elsewhere.
@@ -205,6 +208,8 @@ struct Theme: Equatable {
 
     /// Text gets a soft outline when little or nothing is behind it.
     var needsOutline: Bool { background == .none || background == .seeThrough && opacity < 0.5 }
+    /// Blurring these takes much more work than everything else.
+    var hasSoftShadows: Bool { needsOutline || glow > 0 }
     var outline: Color { textColor.luminance > 0.4 ? .black : .white }
 
     /// Whether the text stands out from the background, on a white and on a black wallpaper.
